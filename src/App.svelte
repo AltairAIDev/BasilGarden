@@ -3,6 +3,7 @@
   import { S, boot, isActive, isAdmin } from './lib/store.svelte.js';
   import Scene from './components/Scene.svelte';
   import { initSound, setWeather } from './lib/sound.svelte.js';
+  import { watchFrames } from './lib/perf.svelte.js';
   import Header from './components/Header.svelte';
   import Login from './components/Login.svelte';
   import PlantForm from './components/PlantForm.svelte';
@@ -16,6 +17,8 @@
 
   boot();
   initSound();
+  // a few seconds in, check the page keeps up; if it stutters, switch to smooth mode (see perf.svelte.js)
+  watchFrames();
   // The soundscape follows the garden's weather (rain brings rain sounds, and so on).
   $effect(() => setWeather(S.event?.type || ''));
 

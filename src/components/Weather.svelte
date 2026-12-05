@@ -1,9 +1,11 @@
 <script>
   import { S } from '../lib/store.svelte.js';
   import { ICON } from '../lib/icons.js';
+  import { perf } from '../lib/perf.svelte.js';
 
   // The weather over the whole garden during an event. It sits behind the cards, in front of the backdrop.
   // Every event needs an entry here: how many bits fall or fly, and how long each one takes (s).
+  // Smooth mode (perf.svelte.js) keeps the falling weather to about half as many pieces; the few that fly stay.
   const COUNT = { rain: 110, wind: 36, flutter: 9, stars: 7, moon: 26, bees: 7, snow: 90, rainbow: 0, aurora: 4 };
   const LEN = { rain: [0.55, 1], wind: [6, 11], flutter: [16, 26], stars: [5, 10], moon: [3, 6], bees: [9, 15], snow: [7, 14], rainbow: [1, 1], aurora: [9, 16] };
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -12,7 +14,8 @@
   const bits = $derived.by(() => {
     if (!type || !LEN[type]) return [];
     const [lo, hi] = LEN[type];
-    return Array.from({ length: COUNT[type] || 0 }, () => {
+    const n = COUNT[type] || 0;
+    return Array.from({ length: perf.lite && n > 12 ? Math.round(n * 0.5) : n }, () => {
       const d = rnd(lo, hi);
       return { x: rnd(-10, 105), y: rnd(0, 90), d: d.toFixed(2), o: (-rnd(0, d)).toFixed(2), s: rnd(0.6, 1.25).toFixed(2), dy: rnd(-30, 30).toFixed(0) };
     });

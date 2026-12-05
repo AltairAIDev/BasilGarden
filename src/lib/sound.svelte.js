@@ -4,6 +4,11 @@
 //
 // One AudioContext is made on first use and lives for the whole visit. The site changes pages by
 // #hash, so sound keeps playing across every page change.
+//
+// In smooth mode (perf.svelte.js) the same sounds cost less: a larger audio buffer, so a busy phone doesn't
+// crackle, a shorter mono reverb (a quarter of the work of the full stereo one), and fewer raindrops.
+
+import { perf } from './perf.svelte.js';
 
 const KEY = 'bg-sound';
 const OLD_KEY = 'bg-music';
@@ -104,7 +109,8 @@ function ensure() {
   if (ctx) return ctx;
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
-  ctx = new AC();
+  // smooth mode trades a few milliseconds of delay for a buffer that doesn't run dry on a slow phone
+  try { ctx = new AC(perf.lite ? { latencyHint: 'balanced' } : undefined); } catch { ctx = new AC(); }
   // a gentle limiter so stacked layers never get harsh
   out = ctx.createDynamicsCompressor();
   out.threshold.value = -16; out.knee.value = 12; out.ratio.value = 3; out.attack.value = 0.01; out.release.value = 0.4;
@@ -113,16 +119,17 @@ function ensure() {
   uiBus = ctx.createGain(); uiBus.gain.value = 1; uiBus.connect(out);
   // a soft garden-sized room: decaying noise as the impulse
   verb = ctx.createConvolver();
-  verb.buffer = impulse(2.4);
+  if (perf.lite) { verb.channelCount = 1; verb.channelCountMode = 'explicit'; }
+  verb.buffer = perf.lite ? impulse(1.5, 1) : impulse(2.4);
   const wet = ctx.createGain(); wet.gain.value = 0.32;
   verb.connect(wet).connect(out);
   ticker = setInterval(tick, 150);
   return ctx;
 }
 
-function impulse(secs) {
-  const n = Math.floor(ctx.sampleRate * secs), b = ctx.createBuffer(2, n, ctx.sampleRate);
-  for (let c = 0; c < 2; c++) {
+function impulse(secs, chans = 2) {
+  const n = Math.floor(ctx.sampleRate * secs), b = ctx.createBuffer(chans, n, ctx.sampleRate);
+  for (let c = 0; c < chans; c++) {
     const d = b.getChannelData(c);
     for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2);
   }
@@ -224,9 +231,18 @@ function tick() {
 }
 
 const rnd = (a, b) => a + Math.random() * (b - a);
+// A few fixed spots across the stereo field for each layer, made once and shared: a fresh panner for every drip
+// and chirp kept the browser building and throwing away dozens of audio nodes a second.
+const PAN_SPOTS = [-0.85, -0.57, -0.28, 0, 0.28, 0.57, 0.85];
+const pans = new Map();
 function panner(dest, p) {
   if (!ctx.createStereoPanner) return dest;
-  const s = ctx.createStereoPanner(); s.pan.value = p; s.connect(dest); return s;
+  let spots = pans.get(dest);
+  if (!spots) {
+    spots = PAN_SPOTS.map(v => { const s = ctx.createStereoPanner(); s.pan.value = v; s.connect(dest); return s; });
+    pans.set(dest, spots);
+  }
+  return spots[Math.max(0, Math.min(6, Math.round((p + 0.85) / 1.7 * 6)))];
 }
 function blip(dest, t, f0, f1, dur, vol, type = 'sine') {
   const o = ctx.createOscillator(), g = gain(0);
@@ -245,8 +261,9 @@ const play = {
   rain(t, dest, lv) {
     // a single drip landing on a leaf
     const f = rnd(1600, 4200);
-    blip(panner(dest, rnd(-0.9, 0.9)), t, f, f * 0.55, rnd(0.025, 0.06), rnd(0.02, 0.09));
-    return rnd(0.03, 0.22) / (0.4 + lv);
+    // (smooth mode: a little over half as many, each a touch louder, under the same hiss)
+    blip(panner(dest, rnd(-0.9, 0.9)), t, f, f * 0.55, rnd(0.025, 0.06), rnd(0.02, 0.09) * (perf.lite ? 1.25 : 1));
+    return rnd(0.03, 0.22) / (0.4 + lv) * (perf.lite ? 1.8 : 1);
   },
   birds(t, dest) {
     const out = panner(dest, rnd(-0.85, 0.85));

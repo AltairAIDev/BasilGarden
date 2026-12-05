@@ -921,3 +921,29 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:14px;background:rgba(
     -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 28px),transparent)}
   .calm .cp-traitlist{max-height:180px;overflow-y:auto}
 }
+
+/* the backdrop holds still while it's scrolled out of view (Scene.svelte) */
+.scene.still,.scene.still *{animation-play-state:paused!important}
+
+/* smooth mode (perf.svelte.js): the same picture with less work every frame, for phones and slower machines.
+   The frosted glass blurs whatever moves behind it again on every frame, the costliest thing a phone's GPU does
+   here; a slightly thicker tint keeps the same look without it. The sunbeams hold still (they are large, and
+   repainting them is what costs), and falling weather keeps its look with fewer pieces (Weather.svelte). */
+:root.lite{
+  --glass:light-dark(rgba(255,251,240,.8),rgba(12,24,30,.7));
+  --paper:light-dark(rgba(253,247,233,.95),rgba(15,30,37,.92));
+}
+.lite .card-paper,.lite .brand,.lite .seg,.lite .tool,.lite .pop,.lite .panel-col.calm{-webkit-backdrop-filter:none;backdrop-filter:none}
+.lite .panel-col.calm{background:light-dark(rgba(252,248,237,.95),rgba(13,25,31,.92))}
+.lite .scene .ray{animation:none;opacity:.8}
+.lite .wx-snow i{filter:none}
+.lite .wx-aurora i{filter:blur(14px)}
+
+/* the smooth mode switch in the account menu */
+.menu button.menu-check{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.menu-check>span:first-child{display:grid;line-height:1.15}
+.menu-check small{font-size:13px;color:var(--soft)}
+.menu-check .track{width:40px;height:23px}
+.menu-check .track::after{top:2.5px;left:3px;width:16px;height:16px}
+.menu-check[aria-checked="true"] .track{background:var(--mint)}
+.menu-check[aria-checked="true"] .track::after{transform:translateX(16px);background:#fdf8ec}

@@ -195,6 +195,67 @@ export function skyAt(hour, when = Date.now()) {
   return S;
 }
 
+// ---- the sky during a garden event (events.js) ----
+// Everyone sees an event at the same moment, whatever their own clock says, so the sky gives way to it: Starfall,
+// the northern lights and a moonlit night bring a night sky even at noon (deep enough for the stars to show), rain
+// and snow bring a low grey overcast that hides the sun. Anything else leaves the sky as the hour has it.
+const SKY_KEYS = ['top', 'mid', 'low', 'glow', 'lit', 'body', 'shade'];
+const OVERCAST = { top: [104, 116, 132], mid: [140, 150, 164], low: [172, 180, 190], glow: [214, 220, 230, .2], lit: [192, 198, 208], body: [146, 154, 166], shade: [100, 108, 122] };
+const SNOWY = { top: [164, 176, 194], mid: [198, 206, 220], low: [226, 232, 240], glow: [255, 255, 255, .3], lit: [238, 242, 248], body: [206, 212, 224], shade: [160, 170, 188] };
+// a colour (with or without alpha) made darker by `k`, alpha kept
+const dim = (c, k) => c.map((v, i) => i < 3 ? v * k : v);
+
+/** The sky state `S` (from skyAt) changed for the garden event `type`. Adds `event`, and `dark` when the night's
+    moving lights (twinkling stars, fireflies) should replace the day's. */
+export function eventSky(S, type) {
+  const E = { ...S, event: type || '', dark: S.night };
+  if (!type) return E;
+  const mix = (to, t) => { for (const key of SKY_KEYS) E[key] = lerp(E[key], to[key], t); };
+  const day = 1 - S.stars;                     // 1 in broad daylight, 0 at night
+  if (type === 'stars' || type === 'aurora' || type === 'moon') {
+    const t = day * .88, night = KEYS[0];
+    mix(night, t);
+    E.tint = lerp(S.tint, night.tint, t);
+    E.stars = Math.max(S.stars, type === 'moon' ? .75 : 1);
+    E.rays = 0;
+    E.sunUp = false;
+    E.dark = true;
+    if (type === 'moon') {
+      // the moon is up for it, full, and high enough to light the garden
+      if (!S.moonUp || S.moon[1] > HZ - 120) E.moon = [1120, 250];
+      E.moonUp = true;
+      E.phase = .5;
+    }
+    E.lightAt = E.moonUp ? E.moon : S.glowAt;
+  } else if (type === 'rain' || type === 'snow') {
+    const sky = type === 'rain' ? OVERCAST : SNOWY, k = .28 + day * .72, to = {};
+    for (const key of SKY_KEYS) to[key] = dim(sky[key], k);
+    mix(to, .8);
+    E.tint = lerp(S.tint, type === 'rain' ? [120, 138, 158, .26] : [196, 212, 232, .2], .75);
+    E.stars = S.stars * .15;
+    E.rays = 0;
+    E.sunUp = false;
+    E.moonUp = false;
+  }
+  return E;
+}
+
+/** Curtains of the northern lights across the sky: bright along a wavy hem, fading upwards. */
+function aurora() {
+  seed = 707;
+  ctx.globalCompositeOperation = 'screen';
+  const green = [110, 240, 170], violet = [186, 140, 255];
+  for (const [y0, amp, ph] of [[300, 46, 0], [215, 34, 2.1], [370, 26, 4.2]]) {
+    for (let x = -40; x < W + 40; x += 5) {
+      const y = y0 + Math.sin(x / 230 + ph) * amp + Math.sin(x / 83 + ph) * amp * .35;
+      const c = lerp(green, violet, clamp((Math.sin(x / 340 + ph) + 1) / 2 - .2, 0, 1) * .8);
+      stroke(x + R(-3, 3), y + R(-5, 5), R(80, 210), R(2, 5), -Math.PI / 2 + R(-.08, .08), rgb(c, R(.05, .13)), 1, R(-.03, .03));
+      if (rnd() < .5) dab(x, y + R(-3, 3), R(4, 9), rgb(lerp(c, [255, 255, 255], .3), R(.08, .18)), 1, .5);
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
 const CLOUDS = [[300, 390, 1.1], [760, 320, .8], [1400, 430, 1], [980, 480, .7], [1720, 360, .9], [130, 500, .6], [560, 220, .7], [1200, 200, .6]];
 const WISPS = [[200, 180, 380], [700, 150, 300], [1100, 290, 420], [1450, 200, 260], [420, 340, 260], [1300, 370, 220], [850, 420, 300]];
 
@@ -230,6 +291,7 @@ export function paintSky(c, cc, S, k = 1) {
     }
     for (let i = 0; i < 36; i++) crossStar(R(0, W), R(10, HZ - 60), R(2, 5) * (rnd() < .15 ? 2 : 1), rgb(rnd() < .3 ? [255, 200, 220] : [255, 244, 214], R(.5, .95) * s));
   }
+  if (S.event === 'aurora') aurora();
 
   // the light round the sun: a warm band along the horizon, and a wide halo
   ctx.globalCompositeOperation = 'screen';
@@ -348,6 +410,10 @@ function fence(P) {
 
 const size = (c, k) => { c.width = Math.round(W * k); c.height = Math.round(H * k); };
 
+/** How far in from each side edge the near bushes reach (logical px). When the backdrop is cropped narrower than this
+    on both sides (a phone held upright), they can't be seen, so they are neither painted nor animated. */
+export const NEAR_REACH = 380;
+
 /** Paint the still garden (no sky: that's paintSky's) at `k` device pixels per logical pixel. The near bushes come
     in a second call (paintNear), so a phone gets the main picture up a frame sooner. */
 export function paintFar(far, dark, k = 1) {
@@ -434,16 +500,18 @@ export function paintNear(near, dark, k = 1) {
   });
 }
 
-/** A seamless tile of painted lawn for the page below the backdrop, tinted like the garden. Returns a data URL. */
-export function paintLawn(dark, tint = [255, 255, 255, 0], size = 320) {
+/** A seamless tile of painted lawn for the page below the backdrop, tinted like the garden. Returns a data URL.
+    The untinted tile is painted once per palette and kept; later calls only re-tint it. */
+const lawnTiles = {};
+function lawnTile(dark, size) {
+  const id = `${dark}:${size}`;
+  if (lawnTiles[id]) return lawnTiles[id];
   const P = dark ? NIGHT : DAY;
   const c = document.createElement('canvas');
   c.width = c.height = size;
   ctx = c.getContext('2d');
   seed = dark ? 77 : 66;
   ctx.fillStyle = hsl(P.lawn); ctx.fillRect(0, 0, size, size);
-  // every mark is drawn again one tile over wherever it crosses an edge, so the tile repeats without seams
-  const wrap = f => { for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) { ctx.save(); ctx.translate(dx, dy); f(); ctx.restore(); } };
   const marks = [];
   for (let i = 0; i < 26; i++) marks.push(['dab', R(0, size), R(0, size), R(18, 40), jit(rnd() < .5 ? P.blades[0] : P.blades[2], 4, 6, 4), .22]);
   for (let i = 0; i < 1500; i++) {
@@ -451,13 +519,31 @@ export function paintLawn(dark, tint = [255, 255, 255, 0], size = 320) {
     marks.push(['stroke', R(0, size), R(0, size), R(7, 17), R(1.2, 2.6), -Math.PI / 2 + R(-.5, .5), jit(col, 4, 6, 5), 1, R(-.3, .3)]);
   }
   for (let i = 0; i < 9; i++) marks.push(['dab', R(0, size), R(0, size), R(1.6, 2.6), jit(rnd() < .5 ? P.dot : P.white[1], 6, 8, 5), .85]);
-  wrap(() => { for (const [t, ...a] of marks) (t === 'dab' ? dab : stroke)(...a); });
+  // every mark is drawn again one tile over wherever it crosses an edge, so the tile repeats without seams
+  // (only the marks that actually reach over that edge: the rest would land outside the tile)
+  for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) {
+    ctx.save(); ctx.translate(dx, dy);
+    for (const [t, ...a] of marks) {
+      const [x, y, s] = a, reach = t === 'dab' ? s * 1.2 : s * 1.4 + 4;
+      if (x + dx + reach < 0 || x + dx - reach > size || y + dy + reach < 0 || y + dy - reach > size) continue;
+      (t === 'dab' ? dab : stroke)(...a);
+    }
+    ctx.restore();
+  }
+  return (lawnTiles[id] = c);
+}
+export function paintLawn(dark, tint = [255, 255, 255, 0], size = 320) {
+  const base = lawnTile(dark, size);
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const x = c.getContext('2d');
+  x.drawImage(base, 0, 0);
   const [r, g, b, a] = tint;
   if (a > .005) {
-    ctx.globalCompositeOperation = 'multiply';
-    ctx.fillStyle = rgb([255 - a * (255 - r), 255 - a * (255 - g), 255 - a * (255 - b)]);
-    ctx.fillRect(0, 0, size, size);
-    ctx.globalCompositeOperation = 'source-over';
+    x.globalCompositeOperation = 'multiply';
+    x.fillStyle = rgb([255 - a * (255 - r), 255 - a * (255 - g), 255 - a * (255 - b)]);
+    x.fillRect(0, 0, size, size);
+    x.globalCompositeOperation = 'source-over';
   }
   return c.toDataURL('image/png');
 }
@@ -468,8 +554,10 @@ const mr = () => (ms = ms * 16807 % 2147483647) / 2147483647;
 const f = (n, d = 1) => n.toFixed(d);
 const live = (cls, inner, d) => `<g class="${cls}" style="--d:${f(d)}s;--o:${f(-mr() * d)}s">${inner}</g>`;
 
-function motion() {
+function motion(lite) {
   ms = 5;
+  // smooth mode (perf.svelte.js) sends fewer motes, stars and fireflies through the light; the rest is the same
+  const n = (full, few) => lite ? few : full;
   let o = '<defs>'
     + '<radialGradient id="bgMote"><stop offset="0" stop-color="#fffbe8"/><stop offset=".4" stop-color="#fff2c4" stop-opacity=".7"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>'
     + '<radialGradient id="bgFly"><stop offset="0" stop-color="#fff6c0"/><stop offset=".25" stop-color="#ffd76a" stop-opacity=".8"/><stop offset="1" stop-color="#ffc24a" stop-opacity="0"/></radialGradient>'
@@ -482,7 +570,7 @@ function motion() {
     const nx = Math.sin(a) * w, ny = Math.cos(a) * w;
     return live('ray', `<path d="M${x} ${y}L${f(ex - nx, 0)} ${f(ey - ny, 0)}L${f(ex + nx, 0)} ${f(ey + ny, 0)}Z" fill="url(#bgRay)" opacity=".5"/>`, 7 + mr() * 6);
   }).join('') + '</g>';
-  o += Array.from({ length: 46 }, () => {
+  o += Array.from({ length: n(46, 16) }, () => {
     const r = 1.5 + mr() * 3.5;
     return live('mote', `<circle cx="${f(mr() * W, 0)}" cy="${f(300 + mr() * 560, 0)}" r="${f(r * 2.4)}" fill="url(#bgMote)"/>`, 7 + mr() * 9);
   }).join('');
@@ -498,17 +586,35 @@ function motion() {
   o += '</g>';
   // by night: twinkling stars, fireflies, now and then a shooting star
   o += '<g class="night">';
-  o += Array.from({ length: 16 }, () => {
+  o += Array.from({ length: n(16, 10) }, () => {
     const x = f(mr() * W, 0), y = f(30 + mr() * 380, 0), s = 4 + mr() * 6, c = mr() < .4 ? '#ffc6dc' : '#fff4d6';
     return live('twinkle', `<path d="M${x} ${f(y - s)}L${f(+x + s * .18)} ${f(y - s * .18)}L${f(+x + s)} ${y}L${f(+x + s * .18)} ${f(+y + s * .18)}L${x} ${f(+y + s)}L${f(x - s * .18)} ${f(+y + s * .18)}L${f(x - s)} ${y}L${f(x - s * .18)} ${f(y - s * .18)}Z" fill="${c}"/>`, 2.5 + mr() * 3);
   }).join('');
   o += [[1180, 90, 13], [560, 60, 19]].map(([x, y, d]) =>
     live('shoot', `<path d="M${x} ${y}l-150 52" stroke="#fff4d6" stroke-width="2.5" stroke-linecap="round" opacity=".8"/><circle cx="${x}" cy="${y}" r="3" fill="#fff8e6"/>`, d)).join('');
-  o += Array.from({ length: 26 }, () => {
+  o += Array.from({ length: n(26, 12) }, () => {
     const x = f(mr() * W, 0), y = f(580 + mr() * 300, 0);
     return live('firefly', `<circle cx="${x}" cy="${y}" r="16" fill="url(#bgFly)" opacity=".7"/><circle cx="${x}" cy="${y}" r="2.4" fill="#fff8d0"/>`, 6 + mr() * 6);
   }).join('');
   o += '</g>';
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${o}</svg>`;
 }
-export const motionSVG = motion();
+const motions = {};
+/** The moving light, as SVG markup: `lite` for smooth mode. */
+export const motionSVG = (lite = false) => (motions[+!!lite] ??= motion(lite));
+
+/** What moves in the sky during a garden event, as SVG markup over the painting (or '' for none). Starfall is a
+    meteor shower: streaks falling down and to the left across the upper sky, one or two at a time. */
+function eventMotion(type, lite) {
+  if (type !== 'stars') return '';
+  ms = 11;
+  let o = '<defs><linearGradient id="bgMeteor"><stop offset="0" stop-color="#fffaf0"/><stop offset=".15" stop-color="#ffe6b0" stop-opacity=".85"/><stop offset="1" stop-color="#ffd0e4" stop-opacity="0"/></linearGradient>'
+    + '<radialGradient id="bgMeteorHead"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#fff4d0" stop-opacity=".8"/><stop offset="1" stop-color="#ffe0a0" stop-opacity="0"/></radialGradient></defs>';
+  o += Array.from({ length: lite ? 8 : 14 }, () => {
+    const x = 300 + mr() * 1400, y = 20 + mr() * 340, L = 140 + mr() * 160, s = .7 + mr() * .6;
+    return live('meteor', `<g transform="translate(${f(x, 0)} ${f(y, 0)}) rotate(-24) scale(${f(s, 2)})"><path d="M0 -2.2L${f(L, 0)} -.4L${f(L, 0)} .4L0 2.2Z" fill="url(#bgMeteor)"/><circle r="9" fill="url(#bgMeteorHead)"/></g>`, 2.6 + mr() * 3.4);
+  }).join('');
+  return `<svg class="ev-sky" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${o}</svg>`;
+}
+const eventMotions = {};
+export const eventSVG = (type, lite = false) => (eventMotions[`${type}:${+!!lite}`] ??= eventMotion(type, lite));
