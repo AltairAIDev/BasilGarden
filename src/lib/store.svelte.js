@@ -1,6 +1,6 @@
 // App state shared by every component, plus the actions that change it.
 import { createDemoBackend } from './backend/demo.js';
-import { cleanPlot, plotBody, growthAt, today, yesterday, UPS, cost, petalsPerTap, TAP_LINES, hydrated, rateOf, HOUR, stageOf, rollTrait, rollRare, luckyRoll, effects, TRAITS, traitWhat, prismatic, KINDS, PERKS, joyAt, joyMax, ROOTS_JOY, seedsFor, extrasOf, HERB_MAX, PURSE_PETALS, THUMB_HOURS } from './game.js';
+import { cleanPlot, plotBody, growthAt, today, yesterday, UPS, cost, petalsPerTap, TAP_LINES, hydrated, rateOf, HOUR, stageOf, rollTrait, rollRare, luckyRoll, effects, TRAITS, traitWhat, prismatic, KINDS, PERKS, joyAt, joyMax, joyEvery, ROOTS_JOY, DEW_PETALS, seedsFor, extrasOf, HERB_MAX, PURSE_PETALS, THUMB_HOURS } from './game.js';
 import { EVENTS, eventAt, cleanKeeperEvent, RAIN_BOOST, FLUTTER_EVERY, STAR_CHANCE, STAR_PETALS, MOON_REFILL, BEE_EVERY, SNOW_GAP, SNOW_MAX, KEEPER_EVENT_MIN, PRESENCE_EVERY, isHere } from './events.js';
 import { isValidUsername, normalizeUsername, USERNAME_HINT } from './username.js';
 
@@ -292,7 +292,7 @@ function tend(hand = false) {
     if (snowball === SNOW_MAX && was < SNOW_MAX) gift(`Giant snowball! +${SNOW_MAX} a tap`);
   }
   const luck = luckyRoll(S.me);
-  if (luck.petals) { gain += luck.petals; gift(`+${luck.petals} ${TRAITS[luck.by].name.toLowerCase()}`); }
+  if (luck.petals) { gain += luck.petals; gift(`+${luck.petals} ${TRAITS[luck.by]?.name.toLowerCase() || 'lucky clover'}`); }
   S.me.petals += gain;
   dirty = true;
   const rare = rollRare(S.me, 'tap', myStage(), ev);
@@ -309,7 +309,7 @@ export function tap() {
   if (j < 1) {
     S.me.up.joy = j; S.me.up.joyAt = now;
     S.me.petals += 1; dirty = true;
-    if (++tapCount % 7 === 0) S.say = `${S.me.name} is content for now. Taps bring just 1 petal until it misses you: a happy tap comes back every 5 minutes.`;
+    if (++tapCount % 7 === 0) S.say = `${S.me.name} is content for now. Taps bring just 1 petal until it misses you: a happy tap comes back every ${Math.round(joyEvery(S.me) / 6e3) / 10} minutes.`;
     return 1;
   }
   S.me.up.joy = j - 1; S.me.up.joyAt = now;
@@ -323,7 +323,7 @@ export function water() {
   if (!S.me || S.me.day === today()) return 0;
   fold();
   S.me.streak = S.me.day === yesterday() ? S.me.streak + 1 : 1;
-  const gain = 10 + Math.min(S.me.streak, 7) * 2 + effects(S.me).water;
+  const gain = 10 + Math.min(S.me.streak, 7) * 2 + effects(S.me).water + DEW_PETALS * S.me.up.dew;
   S.me.petals += gain;
   S.me.w = Date.now(); S.me.day = today();
   dirty = true; flush();
@@ -339,6 +339,11 @@ export function buy(k) {
   const c = cost(u, S.me.up[k]);
   if (S.me.petals < c) return;
   fold();
+  if (k === 'chime') {
+    // Settle the happy taps earned so far at the old pace before it speeds up.
+    const now = Date.now();
+    S.me.up.joy = joyAt(S.me, now); S.me.up.joyAt = now;
+  }
   S.me.petals -= c; S.me.up[k] += 1;
   dirty = true;
   S.say = `${u.name}: now level ${S.me.up[k]}.`;

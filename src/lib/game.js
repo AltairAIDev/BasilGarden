@@ -23,18 +23,27 @@ export const KINDS = {
   gladiolus: { label: 'Gladiolus', mean: 'strength of character', petal: '#ee7f6b', pot: '#b9a07a' },
   rose: { label: 'Rose', mean: 'love, said out loud', petal: '#c8384f', pot: '#7f9a8a' },
   cactus: { label: 'Cactus', mean: 'warmth that endures', petal: '#f08aa8', pot: '#d48a62' },
-  // These two are unlocked with seeds from pressed flowers (see PERKS below).
+  // These are unlocked with seeds from pressed flowers (see PERKS below).
   lavender: { label: 'Lavender', mean: 'quiet devotion', petal: '#9b7fd1', pot: '#d8c3a0', seeds: 5 },
-  moonflower: { label: 'Moonflower', mean: 'dreaming of you', petal: '#eeeefc', pot: '#5e6f9e', seeds: 8 }
+  moonflower: { label: 'Moonflower', mean: 'dreaming of you', petal: '#eeeefc', pot: '#5e6f9e', seeds: 8 },
+  poppy: { label: 'Poppy', mean: 'sweet dreams', petal: '#e8553a', pot: '#9fb3a0', seeds: 12 },
+  camellia: { label: 'Camellia', mean: 'longing for you', petal: '#e98fa6', pot: '#a8968a', seeds: 16 }
 };
 export const KIND_IDS = Object.keys(KINDS);
 const LOCKED_KINDS = KIND_IDS.filter(id => KINDS[id].seeds);
 
+export const DEW_PETALS = 6;                    // each "morning dew" level: petals per watering
+export const CLOVER_CHANCE = 0.02, CLOVER_PETALS = 6;   // each "clover" level: chance of a lucky tap
+export const CHIME_SPEED = 0.25;               // each "wind chime" level: happy taps come back this much faster
 export const UPS = [
-  { k: 'can', name: 'Petal basket', what: '+1 petal for each tap', base: 15, mul: 1.9, max: 4 },
-  { k: 'sun', name: 'Sunny windowsill', what: 'Grows 10% faster', base: 30, mul: 1.7, max: 5 },
-  { k: 'song', name: 'Humming while you water', what: `Water lasts ${SONG_HOURS} hours longer`, base: 50, mul: 2, max: 3 }
+  { k: 'can', icon: 'can', name: 'Petal basket', what: '+1 petal for each tap', base: 15, mul: 1.9, max: 4 },
+  { k: 'sun', icon: 'window', name: 'Sunny windowsill', what: 'Grows 10% faster', base: 30, mul: 1.7, max: 5 },
+  { k: 'song', icon: 'song', name: 'Humming while you water', what: `Water lasts ${SONG_HOURS} hours longer`, base: 50, mul: 2, max: 3 },
+  { k: 'dew', icon: 'dew', name: 'Morning dew', what: `+${DEW_PETALS} petals each watering`, base: 40, mul: 1.8, max: 4 },
+  { k: 'chime', icon: 'chime', name: 'Wind chime', what: `Happy taps come back ${CHIME_SPEED * 100}% faster`, base: 60, mul: 1.8, max: 3 },
+  { k: 'clover', icon: 'clover', name: 'Four-leaf clover', what: `1 in ${1 / CLOVER_CHANCE} more taps brings ${CLOVER_PETALS} extra`, base: 80, mul: 1.9, max: 4 }
 ];
+export const UP_KEYS = UPS.map(u => u.k);
 export const cost = (u, lvl) => Math.round(u.base * u.mul ** lvl);
 
 // Happy taps: a flower enjoys being tended, up to a point. Each tap uses one; one comes back every
@@ -42,9 +51,11 @@ export const cost = (u, lvl) => Math.round(u.base * u.mul ** lvl);
 // rolls, no rare mutations) until it misses you again. Bees and events don't use them.
 export const JOY_MAX = 40, JOY_EVERY = 5 * 60e3, ROOTS_JOY = 10;
 export const joyMax = p => JOY_MAX + ROOTS_JOY * p.up.perk.roots;
-export const joyAt = (p, now) => Math.min(joyMax(p), p.up.joy + Math.max(0, now - p.up.joyAt) / JOY_EVERY);
+/** Milliseconds for one happy tap to come back (the wind chime makes it quicker). */
+export const joyEvery = p => JOY_EVERY / (1 + CHIME_SPEED * (p.up.chime || 0));
+export const joyAt = (p, now) => Math.min(joyMax(p), p.up.joy + Math.max(0, now - p.up.joyAt) / joyEvery(p));
 /** Milliseconds until the meter is full again. */
-export const joyFullIn = (p, now) => Math.max(0, (joyMax(p) - joyAt(p, now)) * JOY_EVERY);
+export const joyFullIn = (p, now) => Math.max(0, (joyMax(p) - joyAt(p, now)) * joyEvery(p));
 
 // Pressing: a flower at full bloom can be pressed into the herbarium, a keepsake album that stays
 // across replants. Pressing gives seeds, spent on perks that every later flower keeps, and on new
@@ -54,11 +65,14 @@ export const PURSE_PETALS = 60, THUMB_HOURS = 12;
 // Petals left over when you press turn into seeds too: one for every 400, up to 5. So petals still
 // matter once every upgrade is bought.
 export const SPARE_PETALS = 400, SPARE_MAX = 5;
+export const CHARM_BOOST = 0.25;   // each "weather charm" level: weather traits are caught this much more often
 export const PERKS = [
   { k: 'roots', name: 'Deep roots', what: `+${ROOTS_JOY} happy taps`, costs: [3, 5, 8] },
   { k: 'purse', name: 'Seed purse', what: `New flowers start with ${PURSE_PETALS} more petals`, costs: [2, 4, 6] },
   { k: 'thumb', name: 'Green thumb', what: `New flowers start ${THUMB_HOURS} hours grown`, costs: [4, 6, 9] },
-  { k: 'heir', name: 'Heirloom', what: 'Keep one more trait when you replant', costs: [6, 12] }
+  { k: 'heir', name: 'Heirloom', what: 'Keep one more trait when you replant', costs: [6, 12] },
+  { k: 'charm', name: 'Weather charm', what: `Catch traits in the weather ${CHARM_BOOST * 100}% more often`, costs: [4, 7, 11] },
+  { k: 'press', name: 'Flower press', what: '+1 seed each time you press a flower', costs: [5, 9, 14] }
 ];
 
 // Mutations ("traits"): things a flower picks up for good. They're stored as up.mut (a list of ids)
@@ -163,6 +177,7 @@ export function seedsFor(p, g) {
   const spare = Math.min(SPARE_MAX, Math.floor(p.petals / SPARE_PETALS));
   if (spare) parts.push([`${(spare * SPARE_PETALS).toLocaleString()} spare petals`, spare]);
   if (!p.up.herb.some(h => h.kind === p.kind)) parts.push([`your first ${KINDS[p.kind].label.toLowerCase()}`, 2]);
+  if (p.up.perk.press) parts.push(['your flower press', p.up.perk.press]);
   return { parts, total: parts.reduce((n, [, x]) => n + x, 0) };
 }
 
@@ -186,7 +201,8 @@ export function chancesFor(p, type, stage) {
     Returns the id caught, or ''. `rand` can be swapped out in tests. */
 export function rollTrait(p, type, minutes, stage, rand = Math.random) {
   const ids = chancesFor(p, type, stage);
-  const chance = id => TRAITS[id].kind === 'weather' && TRAITS[id].from !== type ? RAINBOW_ANY : TRAITS[id].perMin;
+  const charm = 1 + CHARM_BOOST * (p.up.perk.charm || 0);
+  const chance = id => charm * (TRAITS[id].kind === 'weather' && TRAITS[id].from !== type ? RAINBOW_ANY : TRAITS[id].perMin);
   for (let i = 0; i < minutes; i++) for (const id of ids) if (rand() < chance(id)) return id;
   return '';
 }
@@ -202,10 +218,11 @@ export function rollRare(p, on, stage, ev = '', rand = Math.random) {
   return '';
 }
 
-/** The extra petals from lucky rolls on one tap, with the mutation that brought them. */
+/** The extra petals from lucky rolls on one tap, with what brought them: a mutation's id, or 'clover'. */
 export function luckyRoll(p, rand = Math.random) {
   let petals = 0, by = '';
   for (const l of effects(p).lucky) if (rand() < l.chance) { petals += l.petals; by ||= l.id; }
+  if (p.up.clover && rand() < CLOVER_CHANCE * p.up.clover) { petals += CLOVER_PETALS; by ||= 'clover'; }
   return { petals, by };
 }
 // Other people's plots are untrusted: keep only known trait ids, once each.
@@ -253,7 +270,7 @@ export function cleanPlot(id, d) {
     petals: Math.max(0, num(d.petals)),
     taps: Math.max(0, Math.floor(num(d.taps))),
     up: {
-      can: lvl(up.can, 'can'), sun: lvl(up.sun, 'sun'), song: lvl(up.song, 'song'), mut: cleanMut(up.mut),
+      ...Object.fromEntries(UP_KEYS.map(k => [k, lvl(up[k], k)])), mut: cleanMut(up.mut),
       // Kept across replants: seeds, the herbarium, seed perks and unlocked kinds.
       seeds: Math.max(0, Math.floor(num(up.seeds))), herb: cleanHerb(up.herb), perk: cleanPerk(up.perk), kinds: cleanKinds(up.kinds),
       // Happy taps (older flowers have none stored: they start full).
@@ -270,7 +287,7 @@ export const plotBody = p => ({
   kind: p.kind, name: p.name, keeper: p.keeper, g: p.g, t: p.t, w: p.w, day: p.day,
   streak: p.streak, petals: p.petals, taps: p.taps,
   up: {
-    can: p.up.can, sun: p.up.sun, song: p.up.song, mut: [...p.up.mut],
+    ...Object.fromEntries(UP_KEYS.map(k => [k, p.up[k]])), mut: [...p.up.mut],
     seeds: p.up.seeds, herb: p.up.herb.map(h => ({ ...h, mut: [...h.mut] })), perk: { ...p.up.perk }, kinds: [...p.up.kinds],
     joy: p.up.joy, joyAt: p.up.joyAt
   }, born: p.born, ar: p.ar, gone: p.gone

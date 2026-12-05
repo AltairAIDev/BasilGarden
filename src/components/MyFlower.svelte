@@ -2,7 +2,7 @@
   import { untrack } from 'svelte';
   import { Tween, prefersReducedMotion } from 'svelte/motion';
   import { S, lovesFor, tap, water, buy, rename, press } from '../lib/store.svelte.js';
-  import { joyAt, joyMax, joyFullIn, seedsFor, JOY_EVERY, duration as hoursText } from '../lib/game.js';
+  import { joyAt, joyMax, joyFullIn, joyEvery, seedsFor, duration as hoursText } from '../lib/game.js';
   import Herbarium from './Herbarium.svelte';
   import { KINDS, STAGE, UPS, HOUR, cost, growthAt, stageOf, extrasOf, hydrated, hydOf, rateOf, progress, today, yesterday, TRAITS, TRAIT_IDS, PRISM_IDS, traitWhat, traitHow, prismatic, petalsPerTap, chancesFor } from '../lib/game.js';
   import { art } from '../lib/art.js';
@@ -281,7 +281,7 @@
           <dt><span class="cp-ico s">{@html ICON.petal}</span>Petals</dt>
           <dd>{Math.floor(petals.current).toLocaleString()}</dd>
         </div>
-        <div title="Happy taps: each tap uses one, and one comes back every {JOY_EVERY / 60e3} minutes. When they run out, taps bring just 1 petal.">
+        <div title="Happy taps: each tap uses one, and one comes back every {Math.round(joyEvery(S.me) / 6e3) / 10} minutes. When they run out, taps bring just 1 petal.">
           <dt><span class="cp-ico s">{@html ICON.joy}</span>Happy</dt>
           <dd class:dim={joy < 1}>{Math.floor(joy)}<small>/{jmax}</small></dd>
         </div>
@@ -325,7 +325,7 @@
           <button class="cp-item" class:ready class:full class:bought={bought === u.k} type="button" disabled={!ready} onclick={() => onBuy(u)}
             title={full || ready ? '' : `${Math.ceil(c - S.me.petals)} more petals needed`}
             aria-label="{u.name}, level {lvl} of {u.max}. {u.what}. {full ? 'All levels bought' : `Costs ${c} petals`}">
-            <span class="cp-item-ico">{@html ICON[u.k === 'can' ? 'can' : u.k === 'sun' ? 'window' : 'song']}</span>
+            <span class="cp-item-ico">{@html ICON[u.icon]}</span>
             <span class="cp-item-body">
               <b>{u.name}</b>
               <small>{u.what}</small>

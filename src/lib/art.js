@@ -90,7 +90,21 @@ const HEAD = {
     + ring(5, a => `<ellipse cy="-15" rx="15" ry="16.5" transform="rotate(${a})" ${fill(c('#f6f5ff'))}/>`)
     + ring(5, a => `<path d="M0 -4L0 -29" stroke-width="2.2" transform="rotate(${a + 36})" style="stroke:${c('#e2e5fb')}"/>`)
     + ring(5, a => `<path d="M0 -6L0 -27" stroke-width="1.1" transform="rotate(${a + 36})" style="stroke:${c('#b9bde0')};opacity:.8"/>`)
-    + `<circle r="8" ${fill(c('#e9f2d6'))}/><circle r="3.4" stroke="none" ${fill(c('#c9dc8f'))}/>`
+    + `<circle r="8" ${fill(c('#e9f2d6'))}/><circle r="3.4" stroke="none" ${fill(c('#c9dc8f'))}/>`,
+  // four broad, crinkled petals around a dark heart and a ring of black stamens
+  poppy: c => ring(4, a => `<path d="M0 0C-17 -4 -21 -23 -10 -31C-4 -35 4 -35 10 -31C21 -23 17 -4 0 0Z" transform="rotate(${a + 45})" ${fill(c('#b8321f'))}/>`)
+    + ring(4, a => `<path d="M0 0C-16 -4 -19 -22 -9 -29C-3 -33 3 -33 9 -29C19 -22 16 -4 0 0Z" transform="rotate(${a})" ${fill(c('#e8553a'))}/>`)
+    + ring(4, a => `<path d="M-5 -12C-9 -18 -7 -25 -2 -27M4 -11C7 -16 7 -22 4 -26" stroke-width="1.4" transform="rotate(${a - 8})" style="stroke:${c('#f79a7c')};opacity:.75"/>`)
+    + ring(4, a => `<ellipse cy="-7" rx="5" ry="6" stroke="none" transform="rotate(${a})" ${fill(c('#2a1616'), ';opacity:.5')}/>`)
+    + ring(14, a => `<g transform="rotate(${a})"><path d="M0 -5L0 -10" stroke-width="1.1" style="stroke:${c('#2a1a22')}"/><circle cy="-10.6" r="1.2" stroke="none" ${fill(c('#2a1a22'))}/></g>`)
+    + `<circle r="5" ${fill(c('#5c6b3a'))}/>` + ring(6, a => `<path d="M0 0L0 -4.4" stroke-width=".9" transform="rotate(${a})" style="stroke:${c('#c9d38a')}"/>`),
+  // a camellia: two rounds of soft overlapping petals and a golden boss of stamens
+  camellia: c => ring(7, a => `<ellipse cy="-17" rx="11" ry="13" transform="rotate(${a + 10})" ${fill(c('#c4607a'))}/>`)
+    + ring(7, a => `<ellipse cy="-16" rx="10.5" ry="12.5" transform="rotate(${a})" ${fill(c('#e98fa6'))}/>`)
+    + ring(7, a => `<ellipse cy="-21" rx="4" ry="5" stroke="none" transform="rotate(${a - 6})" ${fill(c('#f8c7d3'), ';opacity:.75')}/>`)
+    + ring(5, a => `<ellipse cy="-9" rx="8" ry="9" transform="rotate(${a + 25})" ${fill(c('#f1a6b8'))}/>`)
+    + ring(5, a => `<ellipse cy="-11" rx="3" ry="4" stroke="none" transform="rotate(${a + 19})" ${fill(c('#fde0e7'), ';opacity:.7')}/>`)
+    + `<circle r="5.5" ${fill(c('#f2c045'))}/>` + ring(8, a => `<circle cy="-3.6" r="1.1" stroke="none" transform="rotate(${a})" ${fill(c('#fbe08a'))}/>`)
 };
 const bud = (col, c) => `<path d="M0 4C-11 -4 -10 -21 0 -31C10 -21 11 -4 0 4Z" ${fill(c(col))}/>`
   + `<path d="M2 2C9 -6 8 -18 1 -28C6 -18 6 -6 2 2Z" stroke="none" ${fill('rgba(60,25,20,.22)')}/>`

@@ -26,7 +26,7 @@ service cloud.firestore {
 
     function validPlot(d) {
       return d.keys().hasOnly(['kind', 'name', 'keeper', 'g', 't', 'w', 'day', 'streak', 'petals', 'taps', 'up', 'born', 'ar', 'gone'])
-        && d.kind in ['sunflower', 'tulip', 'gardenia', 'lily', 'forget', 'daisy', 'whitetulip', 'lilyvalley', 'gladiolus', 'rose', 'cactus', 'lavender', 'moonflower']
+        && d.kind in ['sunflower', 'tulip', 'gardenia', 'lily', 'forget', 'daisy', 'whitetulip', 'lilyvalley', 'gladiolus', 'rose', 'cactus', 'lavender', 'moonflower', 'poppy', 'camellia']
         && d.name is string && d.name.size() > 0 && d.name.size() <= 20
         && d.keeper is string && d.keeper.size() <= 16
         && d.g is number && d.petals is number && d.t is number && d.w is number

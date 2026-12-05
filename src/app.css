@@ -771,6 +771,8 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:14px;background:rgba(
 .seed-shop .item:nth-child(2) .item-ico{background:var(--sun) var(--sheen)}
 .seed-shop .item:nth-child(3) .item-ico{background:var(--sky) var(--sheen)}
 .seed-shop .item:nth-child(4) .item-ico{background:var(--lav) var(--sheen)}
+.seed-shop .item:nth-child(5) .item-ico{background:var(--pink) var(--sheen)}
+.seed-shop .item:nth-child(6) .item-ico{background:var(--coral) var(--sheen)}
 .seed-shop .kind-item .item-ico{background:color-mix(in srgb,var(--petal) 60%,var(--paper-solid)) var(--sheen)}
 .seed-shop .item small em{font-style:normal;color:var(--ink)}
 .kind.locked{padding:0;font:inherit;color:inherit;text-align:center;background:none;border:0;cursor:pointer}

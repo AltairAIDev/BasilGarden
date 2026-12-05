@@ -215,7 +215,8 @@ export function eventSky(S, type) {
   if (type === 'stars' || type === 'aurora' || type === 'moon') {
     const t = day * .88, night = KEYS[0];
     mix(night, t);
-    E.tint = lerp(S.tint, night.tint, t);
+    // by day the garden keeps its sunlit palette, so it's dimmed further to sit under a night sky
+    E.tint = lerp(S.tint, [52, 66, 150, .5], t);
     E.stars = Math.max(S.stars, type === 'moon' ? .75 : 1);
     E.rays = 0;
     E.sunUp = false;

@@ -37,6 +37,8 @@
     if (b.perk.thumb)
       out.push(`${THUMB_HOURS * b.perk.thumb} hours of growth already`);
     if (b.perk.roots) out.push(`${10 * b.perk.roots} extra happy taps`);
+    if (b.perk.charm) out.push(`weather traits ${25 * b.perk.charm}% more often`);
+    if (b.perk.press) out.push(`${b.perk.press} more seed${b.perk.press === 1 ? "" : "s"} when pressed`);
     return out.join(", ");
   });
 
