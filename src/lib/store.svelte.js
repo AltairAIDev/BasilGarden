@@ -253,6 +253,12 @@ export async function flush() {
     console.error(e);
     dirty = true;
     S.sync = 'Not saved yet, retrying';
+    // Firebase refused it outright: usually the live security rules are older than the site
+    // (for example a new kind of flower). Retrying won't help, so say so plainly.
+    if (e?.code === 'permission-denied') {
+      S.sync = 'Not saved';
+      S.banner = `Your flower couldn't be saved: the garden's server doesn't accept it yet. Ask the keeper to publish the latest rules (npm run deploy). Until then it will be gone when you reload.`;
+    }
   }
   saving = false;
 }

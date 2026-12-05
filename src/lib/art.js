@@ -221,7 +221,9 @@ export function art(p, now, loves, ground, bare) {
   const tint = TINT[Object.keys(TINT).find(has)];
   const tinted = x => tint ? `color-mix(in srgb,${x} ${tint[1]}%,${tint[0]})` : x;
   const c = x => dry ? `color-mix(in srgb,${tinted(x)} 45%,#9a9a9a)` : tinted(x);
-  const tx = 100 + (dry ? 14 : 0), ty = [190, 166, 140, 112, 96, 88][s] + (dry ? 10 : 0);
+  const cactus = p.kind === 'cactus';   // a cactus doesn't droop sideways, and its flower sits on its body
+  const tx = 100 + (dry && !cactus ? 14 : 0);
+  const ty = cactus ? (s ? CACTUS_TOP[s] + 2 : 190) : [190, 166, 140, 112, 96, 88][s] + (dry ? 10 : 0);
   const tilt = dry ? 28 : 0;
 
   let o = bare ? '' : ground ? GROUND
@@ -240,11 +242,16 @@ export function art(p, now, loves, ground, bare) {
       : `<path d="M64 191q8 -2 16 0M120 191q7 -1.6 14 0" stroke-width="1.4" style="stroke:#9cc9e4;opacity:.75"/>`
         + `<g stroke="none" style="fill:#6b4a30"><circle cx="78" cy="193" r="1.2"/><circle cx="112" cy="192.5" r="1"/><circle cx="132" cy="193" r="1.1"/></g>`);
 
-  const R = s >= 4 ? 40 * (s === 4 ? .8 : 1) : s === 3 ? 22 : 16;
+  const R = cactus ? (s >= 4 ? 22 : 16) : s >= 4 ? 40 * (s === 4 ? .8 : 1) : s === 3 ? 22 : 16;
   if (mut.length) o += traitsBehind(has, prism, tx, ty, R);
 
   if (s === 0) {
     o += `<ellipse cx="100" cy="186" rx="8" ry="5.5" transform="rotate(-18 100 186)" style="fill:#b98b5c"/><ellipse cx="98" cy="184.5" rx="3.5" ry="1.8" transform="rotate(-18 98 184.5)" stroke="none" style="fill:#e3c08f"/>`;
+  } else if (cactus) {
+    o += cactusBody(s, ex, c, s >= 5 && !dry);
+    if (s === 3) o += `<g transform="translate(${tx} ${ty})"><ellipse cy="-5" rx="5" ry="7" ${fill(c('#f08aa8'))}/><ellipse cx="-1.5" cy="-7" rx="1.6" ry="3" stroke="none" ${fill('rgba(255,240,245,.6)')}/></g>`;
+    if (s >= 4) o += `<g transform="translate(${tx} ${ty}) scale(${s === 4 ? .8 : 1})">${HEAD.cactus(c)}</g>`;
+    if (dry) o += `<path transform="translate(${tx + 30} ${ty - 22})" d="M0 -9C4 -3 6 1 6 3A6 6 0 0 1 -6 3C-6 1 -4 -3 0 -9Z" stroke-width="1" style="fill:#bcdcef;stroke:rgba(60,110,140,.45)"/>`;
   } else {
     for (let i = 0; i < ex; i++) {
       const [x, y] = SIDE[i];
