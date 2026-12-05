@@ -6,7 +6,8 @@
   // The weather over the whole garden during an event. It sits behind the cards, in front of the backdrop.
   // Every event needs an entry here: how many bits fall or fly, and how long each one takes (s).
   // Smooth mode (perf.svelte.js) keeps the falling weather to about half as many pieces; the few that fly stay.
-  const COUNT = { rain: 110, wind: 36, flutter: 9, stars: 7, moon: 26, bees: 7, snow: 90, rainbow: 0, aurora: 4 };
+  // Starfall's meteors and the northern lights are in the painted sky instead (scene.js), so nothing hangs over the garden.
+  const COUNT = { rain: 110, wind: 36, flutter: 9, stars: 0, moon: 26, bees: 7, snow: 90, rainbow: 0, aurora: 0 };
   const LEN = { rain: [0.55, 1], wind: [6, 11], flutter: [16, 26], stars: [5, 10], moon: [3, 6], bees: [9, 15], snow: [7, 14], rainbow: [1, 1], aurora: [9, 16] };
   const rnd = (a, b) => a + Math.random() * (b - a);
 

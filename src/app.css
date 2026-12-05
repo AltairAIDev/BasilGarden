@@ -172,8 +172,16 @@ a{color:inherit}
   .brand-ico{width:24px;height:24px}
   .tools{grid-column:2;grid-row:1}
   .seg{grid-column:1/-1;grid-row:2;justify-self:center;width:min(100%,360px)}
+  .brand{white-space:nowrap}
+  /* on a phone the popovers hang from the whole tool cluster (which sits at the screen's right edge),
+     not from their own button, so a wide panel never spills off the left side */
+  .tools{position:relative}
+  .pop-wrap,.ev-wrap{position:static}
+  .mixer,.ev-card{width:min(360px,calc(100vw - 2 * max(4vw,16px)))}
+  .pop,.ev-card{max-height:calc(100dvh - 90px);overflow-y:auto;overscroll-behavior:contain}
 }
-@media(max-width:420px){.ev-pill small{display:none}.ev-pill{width:42px;padding:0}}
+@media(max-width:560px){.ev-pill b{display:none}.ev-pill{padding:0 12px 0 8px}}
+@media(max-width:400px){.ev-pill small{display:none}.ev-pill{width:42px;padding:0}}
 
 .link{font:inherit;color:inherit;background:none;border:0;padding:6px 8px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;min-height:36px}
 .link:focus-visible{outline:2.5px dashed var(--ink);outline-offset:2px;border-radius:6px}
@@ -559,13 +567,19 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:14px;background:rgba(
 @keyframes lvFirefly{0%,100%{transform:translate(0,0);opacity:1}25%{transform:translate(18px,-14px);opacity:.25}50%{transform:translate(34px,4px);opacity:1}75%{transform:translate(12px,16px);opacity:.45}}
 @keyframes lvRay{0%,100%{opacity:.55}50%{opacity:1}}
 @keyframes lvPetal{0%{transform:translate(0,0) rotate(0);opacity:0}8%{opacity:.95}50%{transform:translate(420px,120px) rotate(300deg)}92%{opacity:.9}100%{transform:translate(860px,190px) rotate(640deg);opacity:0}}
+/* a garden event's own sky (eventSVG in scene.js): Starfall's meteor shower */
+.scene .aur{animation:lvAur var(--d) ease-in-out var(--o) infinite alternate}
+@keyframes lvAur{from{opacity:.25;transform:translateX(-30px)}to{opacity:1;transform:translateX(30px)}}
+/* under rain or snow the sunlit dust, petals and butterflies stay away */
+.scene.overcast .mote,.scene.overcast .petal,.scene.overcast .fly{display:none}
+.scene .meteor{opacity:0;animation:lvMeteor var(--d) ease-in var(--o) infinite}
+@keyframes lvMeteor{0%{opacity:0;transform:translate(0,0)}3%{opacity:1}16%{opacity:.9}24%{opacity:0;transform:translate(-380px,170px)}100%{opacity:0;transform:translate(-380px,170px)}}
 @keyframes lvShoot{0%{opacity:0;transform:translate(0,0)}2%{opacity:1}10%{opacity:0;transform:translate(-260px,90px)}100%{opacity:0;transform:translate(-260px,90px)}}
 
 /* garden events: weather over the whole page, behind the cards */
 .wx{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
 .wx-tint{position:absolute;inset:0;animation:wxIn 2.5s ease-out both}
 .wx-rain .wx-tint{background:linear-gradient(rgba(40,62,80,.38),rgba(40,62,80,.12))}
-.wx-stars .wx-tint{background:linear-gradient(rgba(58,34,100,.45),rgba(58,34,100,.1))}
 .wx-wind .wx-tint{background:linear-gradient(rgba(240,190,170,.2),transparent 70%)}
 .wx-flutter .wx-tint{background:radial-gradient(circle at 50% 30%,rgba(255,236,170,.24),transparent 70%)}
 @keyframes wxIn{from{opacity:0}}
@@ -583,7 +597,6 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:14px;background:rgba(
 .wx-stars i{width:calc(150px * var(--s));height:3px;border-radius:3px;background:linear-gradient(90deg,#fff6d6,transparent);opacity:0;transform-origin:0 50%;animation:wxShoot var(--d) ease-in var(--o) infinite}
 .wx-stars i::before{content:"";position:absolute;left:-4px;top:-3px;width:9px;height:9px;border-radius:50%;background:#fff6d6;box-shadow:0 0 10px 3px rgba(255,240,190,.8)}
 @keyframes wxShoot{0%{opacity:0;transform:translate(0,0) rotate(-28deg)}4%{opacity:1}22%{opacity:0;transform:translate(-30vw,16vh) rotate(-28deg)}100%{opacity:0;transform:translate(-30vw,16vh) rotate(-28deg)}}
-.wx-moon .wx-tint{background:linear-gradient(rgba(24,34,72,.42),rgba(24,34,72,.14))}
 .wx-moon i{width:calc(5px * var(--s));height:calc(5px * var(--s));border-radius:50%;background:#eef4ff;box-shadow:0 0 8px 2px rgba(200,220,255,.7);opacity:0;animation:fxTwinkle var(--d) ease-in-out var(--o) infinite}
 .wx-bees .wx-tint{background:radial-gradient(circle at 50% 40%,rgba(255,214,110,.22),transparent 70%)}
 .wx-bees i{left:-8%!important;width:calc(30px * var(--s));height:calc(30px * var(--s));color:rgba(70,45,30,.6);animation:wxFlutter var(--d) linear var(--o) infinite}
@@ -601,7 +614,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:14px;background:rgba(
 .wx-arc{position:absolute;left:8%;right:8%;top:6vh;aspect-ratio:2/1;border-radius:50% 50% 0 0/100% 100% 0 0;background:radial-gradient(circle at 50% 100%,transparent 56%,rgba(195,178,224,.55) 57%,rgba(169,207,220,.55) 61%,rgba(184,214,162,.55) 65%,rgba(242,208,122,.55) 69%,rgba(239,176,168,.55) 73%,transparent 74%);filter:blur(3px);animation:wxArc 3s ease-out both}
 @keyframes wxArc{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
 /* Northern lights: wide ribbons of green and violet that wave slowly */
-.wx-aurora .wx-tint{background:linear-gradient(rgba(14,30,52,.5),rgba(14,30,52,.12))}
+/* Starfall, the moon and the northern lights darken the painted sky and garden themselves (eventSky in scene.js) */
 .wx-aurora i{left:-20%!important;top:calc(var(--s) * 12vh)!important;width:140%;height:26vh;border-radius:50%;background:linear-gradient(90deg,transparent,rgba(143,224,184,.4) 30%,rgba(195,166,240,.35) 65%,transparent);filter:blur(22px);transform-origin:50% 50%;animation:wxAurora var(--d) ease-in-out var(--o) infinite alternate}
 .wx-aurora i:nth-child(odd){background:linear-gradient(90deg,transparent,rgba(195,166,240,.35) 35%,rgba(143,224,184,.4) 70%,transparent)}
 @keyframes wxAurora{from{transform:translateX(-6%) skewX(-12deg) scaleY(.8)}to{transform:translateX(6%) skewX(12deg) scaleY(1.15)}}
@@ -668,6 +681,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:14px;background:rgba(
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   .float,.bit,.heart-fly,.wx i,.fx i,.fx b{display:none}
   .wx-drift,.wx-arc,.fx-arc,.fx-aurora{animation:none}
+  .scene .meteor{display:none}
 }
 
 /* weather traits: a little collection next to the flower's name, badges on flowers in the field */

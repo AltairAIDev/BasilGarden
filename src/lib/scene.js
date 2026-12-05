@@ -222,7 +222,7 @@ export function eventSky(S, type) {
     E.dark = true;
     if (type === 'moon') {
       // the moon is up for it, full, and high enough to light the garden
-      if (!S.moonUp || S.moon[1] > HZ - 120) E.moon = [1120, 250];
+      if (!S.moonUp || S.moon[1] > HZ - 140 || S.moon[1] < 300) E.moon = [1120, 360];
       E.moonUp = true;
       E.phase = .5;
     }
@@ -240,17 +240,31 @@ export function eventSky(S, type) {
   return E;
 }
 
-/** Curtains of the northern lights across the sky: bright along a wavy hem, fading upwards. */
-function aurora() {
+/** The backdrop is cropped to fill its box, anchored at the bottom, so on a wide, short page only a strip of sky
+    shows: from `top` (in the painting's own units, 0 = the very top) down to the trees. Keep the sun and moon inside
+    that strip, and remember it so the northern lights are painted where they can be seen. */
+export function fitSky(S, top = 0) {
+  const t = clamp(top, 0, HZ - 200), lo = t + 50;
+  const E = { ...S, skyTop: t };
+  if (E.sun[1] < lo) E.sun = [E.sun[0], lo];
+  if (E.moon[1] < lo) E.moon = [E.moon[0], lo];
+  if (E.glowAt[1] < lo) E.glowAt = [E.glowAt[0], lo];
+  if (E.lightAt[1] < lo) E.lightAt = [E.lightAt[0], lo];
+  return E;
+}
+
+/** Curtains of the northern lights across the visible sky: bright along a wavy hem, fading upwards. */
+function aurora(top = 0) {
   seed = 707;
   ctx.globalCompositeOperation = 'screen';
-  const green = [110, 240, 170], violet = [186, 140, 255];
-  for (const [y0, amp, ph] of [[300, 46, 0], [215, 34, 2.1], [370, 26, 4.2]]) {
-    for (let x = -40; x < W + 40; x += 5) {
-      const y = y0 + Math.sin(x / 230 + ph) * amp + Math.sin(x / 83 + ph) * amp * .35;
+  const green = [80, 255, 160], violet = [190, 120, 255], band = HZ - 30 - top;
+  for (const [f0, amp, ph] of [[.62, .08, 0], [.4, .06, 2.1], [.8, .05, 4.2]]) {
+    const y0 = top + band * f0;
+    for (let x = -40; x < W + 40; x += 8) {
+      const y = y0 + Math.sin(x / 230 + ph) * amp * band + Math.sin(x / 83 + ph) * amp * band * .35;
       const c = lerp(green, violet, clamp((Math.sin(x / 340 + ph) + 1) / 2 - .2, 0, 1) * .8);
-      stroke(x + R(-3, 3), y + R(-5, 5), R(80, 210), R(2, 5), -Math.PI / 2 + R(-.08, .08), rgb(c, R(.05, .13)), 1, R(-.03, .03));
-      if (rnd() < .5) dab(x, y + R(-3, 3), R(4, 9), rgb(lerp(c, [255, 255, 255], .3), R(.08, .18)), 1, .5);
+      stroke(x + R(-4, 4), y + R(-5, 5), band * R(.22, .5), R(7, 14), -Math.PI / 2 + R(-.06, .06), rgb(c, R(.06, .13)), 1, R(-.03, .03));
+      if (rnd() < .5) dab(x, y + R(-3, 3), R(4, 9), rgb(lerp(c, [255, 255, 255], .3), R(.16, .32)), 1, .5);
     }
   }
   ctx.globalCompositeOperation = 'source-over';
@@ -291,7 +305,7 @@ export function paintSky(c, cc, S, k = 1) {
     }
     for (let i = 0; i < 36; i++) crossStar(R(0, W), R(10, HZ - 60), R(2, 5) * (rnd() < .15 ? 2 : 1), rgb(rnd() < .3 ? [255, 200, 220] : [255, 244, 214], R(.5, .95) * s));
   }
-  if (S.event === 'aurora') aurora();
+  if (S.event === 'aurora') aurora(S.skyTop || 0);
 
   // the light round the sun: a warm band along the horizon, and a wide halo
   ctx.globalCompositeOperation = 'screen';
@@ -604,17 +618,35 @@ const motions = {};
 export const motionSVG = (lite = false) => (motions[+!!lite] ??= motion(lite));
 
 /** What moves in the sky during a garden event, as SVG markup over the painting (or '' for none). Starfall is a
-    meteor shower: streaks falling down and to the left across the upper sky, one or two at a time. */
+    meteor shower: streaks falling down and to the left, one or two at a time. They start low enough (y 170..470)
+    to stay in the part of the sky a cropped backdrop still shows. */
 function eventMotion(type, lite) {
+  if (type === 'aurora') {
+    // soft glows that slowly brighten and fade over the painted curtains, so the lights seem to move
+    ms = 13;
+    const glow = (id, c) => `<radialGradient id="${id}"><stop offset="0" stop-color="${c}" stop-opacity=".5"/><stop offset=".6" stop-color="${c}" stop-opacity=".18"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`;
+    let o = '<defs>' + glow('bgAurG', '#5dffb0') + glow('bgAurV', '#b98cff') + '</defs>';
+    o += Array.from({ length: lite ? 4 : 7 }, (_, i) => {
+      const x = 100 + i * 230 + mr() * 120, y = 330 + mr() * 120;
+      return live('aur', `<ellipse cx="${f(x, 0)}" cy="${f(y, 0)}" rx="${f(220 + mr() * 160, 0)}" ry="${f(70 + mr() * 40, 0)}" fill="url(#${i % 2 ? 'bgAurV' : 'bgAurG'})"/>`, 7 + mr() * 6);
+    }).join('');
+    return `<svg class="ev-sky" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g class="ev-band">${o}</g></svg>`;
+  }
   if (type !== 'stars') return '';
   ms = 11;
   let o = '<defs><linearGradient id="bgMeteor"><stop offset="0" stop-color="#fffaf0"/><stop offset=".15" stop-color="#ffe6b0" stop-opacity=".85"/><stop offset="1" stop-color="#ffd0e4" stop-opacity="0"/></linearGradient>'
     + '<radialGradient id="bgMeteorHead"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#fff4d0" stop-opacity=".8"/><stop offset="1" stop-color="#ffe0a0" stop-opacity="0"/></radialGradient></defs>';
   o += Array.from({ length: lite ? 8 : 14 }, () => {
-    const x = 300 + mr() * 1400, y = 20 + mr() * 340, L = 140 + mr() * 160, s = .7 + mr() * .6;
+    const x = 300 + mr() * 1400, y = 170 + mr() * 300, L = 140 + mr() * 160, s = .7 + mr() * .6;
     return live('meteor', `<g transform="translate(${f(x, 0)} ${f(y, 0)}) rotate(-24) scale(${f(s, 2)})"><path d="M0 -2.2L${f(L, 0)} -.4L${f(L, 0)} .4L0 2.2Z" fill="url(#bgMeteor)"/><circle r="9" fill="url(#bgMeteorHead)"/></g>`, 2.6 + mr() * 3.4);
   }).join('');
-  return `<svg class="ev-sky" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${o}</svg>`;
+  return `<svg class="ev-sky" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g class="ev-band">${o}</g></svg>`;
+}
+/** The transform that fits eventSVG's sky (laid out for a sky showing from y 150 down) into the strip of sky that
+    is actually visible from `top`: moved down and shrunk about the middle, never larger. */
+export function eventBand(top = 0) {
+  const t = clamp(top, 0, HZ - 200), s = clamp((HZ - t) / (HZ - 150), .45, 1);
+  return `translate(${W / 2} ${f(t, 0)}) scale(${f(s, 3)}) translate(${-W / 2} -150)`;
 }
 const eventMotions = {};
 export const eventSVG = (type, lite = false) => (eventMotions[`${type}:${+!!lite}`] ??= eventMotion(type, lite));
