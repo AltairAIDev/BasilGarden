@@ -13,7 +13,7 @@
 </script>
 
 <header class="top">
-  <a class="brand" href="#/"><span class="brand-ico" aria-hidden="true">{@html stageIcon(4, '#f2c45c')}</span>Basil Garden</a>
+  <a class="brand" href="#/" aria-label="Basil Garden"><span class="brand-ico" aria-hidden="true">{@html stageIcon(4, '#f2c45c')}</span><span class="brand-name">Basil Garden</span></a>
 
   {#if isActive()}
     <nav class="seg" aria-label="Main" style="--i:{Math.max(0, tab)}" class:none={tab < 0}>
