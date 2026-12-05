@@ -1,0 +1,90 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- who is asking ----------
+    function signedIn() { return request.auth != null; }
+    function userPath(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function hasProfile() { return signedIn() && exists(userPath(request.auth.uid)); }
+    function profile() { return get(userPath(request.auth.uid)).data; }
+    function isAdmin() { return hasProfile() && profile().role == 'admin'; }
+    function active() { return hasProfile() && profile().blocked != true; }
+    function configPath() { return /databases/$(database)/documents/config/app; }
+    function signupOpen() { return exists(configPath()) && get(configPath()).data.signupOpen == true; }
+
+    // ---------- what valid data looks like ----------
+    // Keep the domain in step with USERNAME_DOMAIN in src/lib/username.js.
+    function loginMatches(username) { return request.auth.token.email == username + '@users.basilgarden.invalid'; }
+
+    function validUser(d) {
+      return d.keys().hasOnly(['username', 'role', 'blocked', 'created'])
+        && d.username is string && d.username.matches('^[a-z0-9_]{3,16}$')
+        && d.role in ['player', 'admin']
+        && d.blocked is bool
+        && d.created is number;
+    }
+
+    function validPlot(d) {
+      return d.keys().hasOnly(['kind', 'name', 'keeper', 'g', 't', 'w', 'day', 'streak', 'petals', 'taps', 'up', 'born', 'ar', 'gone'])
+        && d.kind in ['sunflower', 'tulip', 'gardenia', 'lily', 'forget', 'daisy', 'rose', 'lavender', 'moonflower']
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 20
+        && d.keeper is string && d.keeper.size() <= 16
+        && d.g is number && d.petals is number && d.t is number && d.w is number
+        && d.ar is number && d.gone is bool;
+    }
+
+    // ---------- collections ----------
+    // App settings (the sign-up switch). Everyone may read; only keepers change it.
+    match /config/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // One record per login: username, role and paused flag. Players can only create their own,
+    // as a player, with the username they logged in with, and only while sign-up is open.
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create: if validUser(request.resource.data) && (
+        isAdmin() ||
+        (signedIn() && request.auth.uid == uid && signupOpen()
+          && request.resource.data.role == 'player'
+          && request.resource.data.blocked == false
+          && loginMatches(request.resource.data.username)));
+      allow update: if isAdmin() && validUser(request.resource.data)
+        && request.resource.data.username == resource.data.username;
+      allow delete: if isAdmin();
+    }
+
+    // One flower per person. Everyone in the garden can look. You change only your own,
+    // and never with an older admin revision (so a keeper's edit isn't overwritten).
+    match /plots/{uid} {
+      allow read: if active();
+      allow create, update: if validPlot(request.resource.data) && (
+        isAdmin() ||
+        (active() && request.auth.uid == uid
+          && request.resource.data.keeper == profile().username
+          && (resource == null || request.resource.data.ar >= resource.data.ar)));
+      allow delete: if isAdmin();
+    }
+
+    // Presence: each open page checks in every 45 s, so friends' flowers can join in on garden events.
+    match /presence/{uid} {
+      allow read: if active();
+      allow create, update: if active() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['at'])
+        && request.resource.data.at is number;
+      allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
+    }
+
+    // "Send love": one document per (friend, sender) pair, rewritten each day.
+    match /love/{id} {
+      allow read: if active();
+      allow create, update: if active()
+        && request.resource.data.from == request.auth.uid
+        && id == request.resource.data.to + '__' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['to', 'from', 'day'])
+        && request.resource.data.day is string && request.resource.data.day.size() == 10;
+      allow delete: if isAdmin();
+    }
+  }
+}
