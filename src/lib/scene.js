@@ -253,19 +253,31 @@ export function fitSky(S, top = 0) {
   return E;
 }
 
-/** Curtains of the northern lights across the visible sky: bright along a wavy hem, fading upwards. */
+/** Curtains of the northern lights across the visible sky: soft bands of light, brightest along a wavy hem and
+    fading upwards, with faint folds running up through them. */
 function aurora(top = 0) {
   seed = 707;
   ctx.globalCompositeOperation = 'screen';
-  const green = [80, 255, 160], violet = [190, 120, 255], band = HZ - 30 - top;
-  for (const [f0, amp, ph] of [[.62, .08, 0], [.4, .06, 2.1], [.8, .05, 4.2]]) {
+  const green = [80, 255, 160], violet = [190, 120, 255], band = HZ - 30 - top, step = 6;
+  for (const [f0, amp, tall, a, ph] of [[.42, .06, .32, .32, 2.1], [.64, .08, .42, .42, 0], [.82, .05, .26, .26, 4.2]]) {
     const y0 = top + band * f0;
-    for (let x = -40; x < W + 40; x += 8) {
-      const y = y0 + Math.sin(x / 230 + ph) * amp * band + Math.sin(x / 83 + ph) * amp * band * .35;
-      const c = lerp(green, violet, clamp((Math.sin(x / 340 + ph) + 1) / 2 - .2, 0, 1) * .8);
-      stroke(x + R(-4, 4), y + R(-5, 5), band * R(.22, .5), R(7, 14), -Math.PI / 2 + R(-.06, .06), rgb(c, R(.06, .13)), 1, R(-.03, .03));
-      if (rnd() < .5) dab(x, y + R(-3, 3), R(4, 9), rgb(lerp(c, [255, 255, 255], .3), R(.16, .32)), 1, .5);
+    const hem = x => y0 + (Math.sin(x / 230 + ph) + Math.sin(x / 83 + ph) * .35) * amp * band;
+    const col = x => lerp(green, violet, clamp((Math.sin(x / 340 + ph) + 1) / 2 - .2, 0, 1) * .8);
+    // how tall and how bright the curtain is along its length: it thins out and fades at both ends of each fold
+    const lift = x => .55 + .45 * Math.sin(x / 150 + ph * 1.7);
+    for (let x = -40; x < W + 40; x += step) {
+      const y = hem(x), h = band * tall * lift(x), c = col(x), al = a * (.45 + .55 * lift(x));
+      const g = ctx.createLinearGradient(0, y + 6, 0, y - h);
+      g.addColorStop(0, rgb(c, 0)); g.addColorStop(.08, rgb(lerp(c, [255, 255, 255], .25), al));
+      g.addColorStop(.35, rgb(c, al * .45)); g.addColorStop(1, rgb(c, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(x, y + 6); ctx.lineTo(x + step + 1, hem(x + step) + 6);
+      ctx.lineTo(x + step + 1, hem(x + step) - h); ctx.lineTo(x, y - h);
+      ctx.fill();
     }
+    // a few faint folds
+    for (let i = 0; i < 70; i++) { const x = R(-20, W + 20); stroke(x, hem(x) + 2, band * tall * lift(x) * R(.4, .9), R(3, 7), -Math.PI / 2 + R(-.04, .04), rgb(col(x), R(.04, .09)), 1, R(-.02, .02)); }
   }
   ctx.globalCompositeOperation = 'source-over';
 }
