@@ -14,6 +14,11 @@ const leaf = (x, y, a, len, c) =>
   + `<path d="M1 -.5Q${len * .5} ${-len * .34} ${len * .96} -.5Q${len * .5} ${-len * .08} 1 -.5Z" stroke="none" ${fill(c('#8dbb68'))}/>`
   + `<path d="M3 0L${len * .78} 0" stroke-width="1.1" style="stroke:${c('#c4dd9a')};opacity:.75"/></g>`;
 
+const tulipHead = (c, back, front, shade, light) => `<path d="M-8 -2C-11 -20 -5 -36 0 -44C5 -36 11 -20 8 -2Z" ${fill(c(back))}/>`
+    + `<path d="M-19 -8C-21 -26 -13 -37 -9 -41C-5 -31 -1 -29 0 -29C1 -29 5 -31 9 -41C13 -37 21 -26 19 -8C15 6 -15 6 -19 -8Z" ${fill(c(front))}/>`
+    + `<path d="M6 -6C14 -10 16 -24 11 -35C17 -24 19 -12 14 -4C12 0 8 1 6 -6Z" stroke="none" ${fill(c(shade), ';opacity:.6')}/>`
+    + `<path d="M-14 -10C-16 -22 -12 -31 -9 -36C-8 -28 -9 -18 -11 -9Z" stroke="none" ${fill(c(light), ';opacity:.8')}/>`;
+
 const HEAD = {
   sunflower: c => ring(14, a => `<ellipse cy="-26" rx="7" ry="13.5" transform="rotate(${a + 12})" ${fill(c('#c97b1d'))}/>`)
     + ring(14, a => `<ellipse cy="-25" rx="6.5" ry="13" transform="rotate(${a})" ${fill(c('#f0b02e'))}/>`)
@@ -25,10 +30,9 @@ const HEAD = {
     + ring(16, a => `<ellipse cy="-20" rx="4.6" ry="12" transform="rotate(${a})" ${fill(c('#f7f1e3'))}/>`)
     + ring(16, a => `<ellipse cy="-23" rx="1.8" ry="6" stroke="none" transform="rotate(${a - 4})" ${fill('rgba(255,255,255,.9)')}/>`)
     + `<circle r="9" ${fill(c('#e7a32e'))}/><circle cx="-2" cy="-2" r="5.5" stroke="none" ${fill(c('#f6cd5a'))}/>`,
-  tulip: c => `<path d="M-8 -2C-11 -20 -5 -36 0 -44C5 -36 11 -20 8 -2Z" ${fill(c('#c94a64'))}/>`
-    + `<path d="M-19 -8C-21 -26 -13 -37 -9 -41C-5 -31 -1 -29 0 -29C1 -29 5 -31 9 -41C13 -37 21 -26 19 -8C15 6 -15 6 -19 -8Z" ${fill(c('#ea7a91'))}/>`
-    + `<path d="M6 -6C14 -10 16 -24 11 -35C17 -24 19 -12 14 -4C12 0 8 1 6 -6Z" stroke="none" ${fill(c('#c4566d'), ';opacity:.6')}/>`
-    + `<path d="M-14 -10C-16 -22 -12 -31 -9 -36C-8 -28 -9 -18 -11 -9Z" stroke="none" ${fill(c('#f9bcc6'), ';opacity:.8')}/>`,
+  tulip: c => tulipHead(c, '#c94a64', '#ea7a91', '#c4566d', '#f9bcc6'),
+  // the same cup in white: a cool grey shade inside and a warm cream light
+  whitetulip: c => tulipHead(c, '#cfcbc0', '#f7f4ec', '#bfc3cc', '#ffffff'),
   gardenia: c => ring(6, a => `<ellipse cy="-15" rx="11.5" ry="15.5" transform="rotate(${a + 8})" ${fill(c('#cfc2a3'))}/>`)
     + ring(6, a => `<ellipse cy="-15" rx="11" ry="15" transform="rotate(${a})" ${fill(c('#f3ead4'))}/>`)
     + ring(6, a => `<ellipse cy="-19" rx="4" ry="7" stroke="none" transform="rotate(${a - 6})" ${fill('rgba(255,253,245,.85)')}/>`)
@@ -41,6 +45,30 @@ const HEAD = {
   forget: c => [[0, -4], [-15, 3], [15, 3], [-8, -19], [9, -18]].map(([x, y]) =>
     `<g transform="translate(${x} ${y})">${ring(5, a => `<circle cy="-5.2" r="4.6" transform="rotate(${a})" ${fill(c('#6f98d4'))}/>`)}`
     + `${ring(5, a => `<circle cx="-.8" cy="-6.2" r="1.9" stroke="none" transform="rotate(${a})" ${fill(c('#b8d0f2'), ';opacity:.9')}/>`)}<circle r="2.4" ${fill(c('#f0cd5e'))}/></g>`).join(''),
+  // an arching sprig of little white bells over one broad leaf
+  lilyvalley: c => `<g transform="translate(-15 12)"><path d="M-4 6C-14 -14 -8 -34 4 -42C-2 -26 -2 -10 4 6Z" ${fill(c('#527f45'))}/>`
+    + `<path d="M-2 4C-8 -12 -5 -28 2 -37C-1 -24 -1 -10 -2 4Z" stroke="none" ${fill(c('#8dbb68'), ';opacity:.8')}/>`
+    + `<path d="M2 6C-2 -22 12 -40 32 -34" stroke-width="2.4" style="stroke:${c('#5f8a4c')}"/>`
+    + [[1, -8, 4.2], [2, -20, 5], [8, -30, 5.4], [17, -35, 5.6], [25, -35, 5], [32, -30, 4.2]].map(([x, y, r]) =>
+      `<path d="M${x} ${y}v${r * .9}" stroke-width="1.2" style="stroke:${c('#5f8a4c')}"/>`
+      + `<g transform="translate(${x} ${y + r * 1.9})"><path d="M${-r} 0C${-r} ${-r * 1.4} ${r} ${-r * 1.4} ${r} 0L${r * 1.15} ${r * .55}L${r * .45} ${r * .3}L0 ${r * .65}L${-r * .45} ${r * .3}L${-r * 1.15} ${r * .55}Z" ${fill(c('#fbfaf3'))}/>`
+      + `<path d="M${r * .2} ${-r * .9}C${r * .8} ${-r * .6} ${r} ${-r * .2} ${r} ${r * .2}L${r * .5} ${r * .2}Z" stroke="none" ${fill(c('#d4d8cf'), ';opacity:.8')}/></g>`).join('')
+    + `</g>`,
+  // a tall spike of ruffled blossoms, opening from the bottom up
+  gladiolus: c => `<path d="M0 22V-52" stroke-width="2.6" style="stroke:${c('#5f8a4c')}"/>`
+    + Array.from({ length: 5 }, (_, i) => {
+      const y = 12 - i * 13, x = i % 2 ? 6 : -6, r = 11 - i * 1.4;
+      return `<g transform="translate(${x} ${y})">`
+        + ring(5, a => `<circle cy="${-r * .55}" r="${r * .62}" transform="rotate(${a + 18})" ${fill(c('#c9574a'))}/>`)
+        + ring(5, a => `<circle cy="${-r * .5}" r="${r * .58}" transform="rotate(${a})" ${fill(c('#ee7f6b'))}/>`)
+        + `<circle r="${r * .4}" stroke="none" ${fill(c('#fbd2b8'))}/><circle cx="${-r * .4}" cy="${-r * .55}" r="${r * .2}" stroke="none" ${fill('rgba(255,240,228,.7)')}/></g>`;
+    }).join('')
+    + `<ellipse cx="-3" cy="-56" rx="2.8" ry="5" transform="rotate(-12 -3 -56)" ${fill(c('#8dbb68'))}/><ellipse cx="2" cy="-62" rx="2.2" ry="4" transform="rotate(10 2 -62)" ${fill(c('#a7c97f'))}/>`,
+  // the pink flower on top of the cactus (the cactus body itself is drawn by cactusBody)
+  cactus: c => ring(10, a => `<path d="M0 0C4 -6 4 -16 0 -22C-4 -16 -4 -6 0 0Z" transform="rotate(${a + 18})" ${fill(c('#d9617f'))}/>`)
+    + ring(10, a => `<path d="M0 0C4 -6 4 -15 0 -20C-4 -15 -4 -6 0 0Z" transform="rotate(${a})" ${fill(c('#f08aa8'))}/>`)
+    + ring(10, a => `<path d="M0 -6L0 -15" stroke-width="1.6" transform="rotate(${a})" style="stroke:${c('#fbc6d4')};opacity:.85"/>`)
+    + `<circle r="5" ${fill(c('#f2c045'))}/><circle cx="-1.5" cy="-1.5" r="2.2" stroke="none" ${fill(c('#fbe08a'))}/>`,
   // Unlocked with seeds:
   rose: c => ring(5, a => `<ellipse cy="-15" rx="14" ry="13" transform="rotate(${a + 14})" ${fill(c('#962437'))}/>`)
     + ring(5, a => `<ellipse cy="-14" rx="13.5" ry="12.5" transform="rotate(${a})" ${fill(c('#c8384f'))}/>`)
@@ -69,6 +97,30 @@ const bud = (col, c) => `<path d="M0 4C-11 -4 -10 -21 0 -31C10 -21 11 -4 0 4Z" $
   + `<path d="M-3 -2C-7 -9 -6 -18 -2 -24C-4 -16 -4 -8 -3 -2Z" stroke="none" ${fill('rgba(255,250,240,.45)')}/>`
   + leaf(0, 2, -140, 13, c) + leaf(0, 2, -40, 13, c);
 const SIDE = [[56, 132], [146, 126], [44, 166], [158, 160]];
+
+// A cactus grows as one ribbed green body (with arms as it gets older) instead of a stem with leaves.
+// Its flower sits on top at (100, top); extra blossoms sit on the arms. Returns the svg and the top.
+const CACTUS_W = [0, 7, 11, 15, 18, 20], CACTUS_TOP = [0, 172, 150, 126, 112, 104];
+function cactusBody(s, ex, c, spark) {
+  const w = CACTUS_W[s], top = CACTUS_TOP[s], base = 192;
+  const lobe = (x, y0, y1, hw) => `<path d="M${x - hw} ${y0}V${y1 + hw}A${hw} ${hw} 0 0 1 ${x + hw} ${y1 + hw}V${y0}Z" ${fill(c('#4f8a4a'))}/>`
+    + `<path d="M${x - hw * .55} ${y0 - 2}V${y1 + hw}A${hw * .55} ${hw * .7} 0 0 1 ${x + hw * .1} ${y1 + hw * .4}V${y0 - 2}Z" stroke="none" ${fill(c('#7fb766'), ';opacity:.75')}/>`
+    + `<path d="M${x} ${y0 - 3}V${y1 + hw * .6}" stroke-width="1" style="stroke:${c('#3d6e3a')};opacity:.6"/>`;
+  const spines = (x, y0, y1, hw) => { let o = ''; for (let y = y1 + hw; y < y0 - 4; y += 9) for (const sx of [-hw * .6, hw * .6]) o += `<path d="M${x + sx} ${y}l${sx > 0 ? 3 : -3} -2M${x + sx} ${y}l${sx > 0 ? 3 : -3} 2" stroke-width=".9" style="stroke:${c('#f3ead0')}"/>`; return o; };
+  let o = '';
+  const arms = [];
+  if (s >= 3) arms.push([-1, base - 30, top + 22]);
+  if (s >= 4) arms.push([1, base - 44, top + 12]);
+  for (const [d, y0, y1] of arms) {
+    const ax = 100 + d * (w + 12), aw = w * .45;
+    o += `<path d="M${100 + d * w * .5} ${y0}H${ax}" stroke-width="${aw * 1.6}" style="stroke:${c('#4f8a4a')}"/>` + lobe(ax, y0 + aw * .7, y1, aw) + spines(ax, y0, y1, aw);
+  }
+  o += lobe(100, base, top, w) + spines(100, base, top, w);
+  const spots = arms.map(([d, , y1]) => [100 + d * (w + 12), y1 + 2]).concat([[100 - w * .7, top + w * 1.8], [100 + w * .7, top + w * 2.6]]);
+  for (let i = 0; i < Math.min(ex, spots.length); i++) o += `<g transform="translate(${spots[i][0]} ${spots[i][1]}) scale(.45)">${HEAD.cactus(c)}</g>`;
+  if (spark) o += SPARK.map(([x, y]) => `<path transform="translate(${x} ${y})" d="M0 -7L1.8 -1.8L7 0L1.8 1.8L0 7L-1.8 1.8L-7 0L-1.8 -1.8Z" stroke="none" style="fill:#fff1c0"/>`).join('');
+  return o;
+}
 const SPARK = [[38, 64], [164, 54], [158, 98]];
 const stemPath = (d, c) => `<path d="${d}" stroke-width="5.4" style="stroke:${c('#46723d')}"/><path d="${d}" stroke-width="2.2" style="stroke:${c('#89b866')}"/>`;
 const GROUND = `<ellipse cx="100" cy="199" rx="50" ry="9" stroke="none" ${fill('rgba(20,12,4,.28)')}/><ellipse cx="100" cy="194" rx="40" ry="7" ${fill('#4e321e')}/>`;

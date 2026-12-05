@@ -355,7 +355,7 @@ a.btn{display:inline-block;text-decoration:none}
 .rename{margin:12px 0 0}
 
 /* planting */
-.plant{max-width:920px;margin:clamp(10px,4vw,48px) auto}
+.plant.card-paper{max-width:920px;margin:clamp(10px,4vw,48px) auto}
 .kinds{border:0;padding:0;margin:24px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px}
 .kinds legend{font:700 24px "Gaegu",cursive;margin-bottom:8px;padding:0}
 .kind{position:relative;cursor:pointer}
@@ -390,10 +390,10 @@ input:focus-visible{outline:2.5px dashed var(--ink);outline-offset:2px}
 .field-decor .wild-b circle{fill:#f6c8d4}
 .field-decor .wild-c circle{fill:#cdb8ff}
 .field-decor .eye{fill:#f2c45c!important}
-.plant{position:absolute;width:var(--w);transform:translate(-50%,calc(var(--w) * -.86))}
-.plant:hover,.plant:focus-within{z-index:1000!important}
+.field .plant{position:absolute;width:var(--w);transform:translate(-50%,calc(var(--w) * -.86))}
+.field .plant:hover,.field .plant:focus-within{z-index:1000!important}
 /* flowers overlap, so only the drawing, a zone round the stem and the name tag take the pointer, never the empty air around them */
-.plant,.plant-hit{pointer-events:none}
+.field .plant,.plant-hit{pointer-events:none}
 .plant-hit .sway svg g,.ptag,.pzone{pointer-events:auto}
 .pzone{position:absolute;z-index:-1;left:30%;right:30%;top:22%;height:calc(var(--w) * .66);border-radius:40% 40% 30% 30%}
 .plant-hit{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;width:100%;margin:0;padding:0;background:none;border:0;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -401,26 +401,26 @@ input:focus-visible{outline:2.5px dashed var(--ink);outline-offset:2px}
 /* a warm pool of light on the soil when you point at a flower (always on under your own) */
 .plant-hit::before{content:"";position:absolute;z-index:-1;left:14%;right:14%;top:calc(var(--w) * .7);height:calc(var(--w) * .18);border-radius:50%;background:radial-gradient(closest-side,rgba(255,236,160,.75),rgba(255,236,160,0));opacity:0;transition:opacity .25s}
 .plant-hit:hover::before,.plant-hit:focus-visible::before{opacity:1}
-.plant.me .plant-hit::before{opacity:.7}
+.field .plant.me .plant-hit::before{opacity:.7}
 .plant-art{position:relative;display:block;width:100%;aspect-ratio:200/172;color:#2f2a20;transition:transform .25s var(--calm)}
 .plant-hit:hover .plant-art,.plant-hit:focus-visible .plant-art{transform:translateY(-6px) scale(1.05)}
 .plant-hit:active .plant-art{transform:translateY(-2px) scale(.98)}
 .sway{display:block;width:100%;height:100%;transform-origin:50% 92%;animation:plantSway var(--sway,5s) ease-in-out var(--delay,0s) infinite}
 .sway svg{display:block;width:100%;height:100%}
 @keyframes plantSway{0%,100%{transform:rotate(-1.4deg)}50%{transform:rotate(1.4deg)}}
-.plant.free .plant-art{opacity:.85}
+.field .plant.free .plant-art{opacity:.85}
 .ptag{position:relative;display:grid;justify-items:center;max-width:min(calc(var(--w) + 24px),calc(var(--cell) - 6px));margin-top:calc(-4px * var(--s));text-align:center;line-height:1.1;background:#ead3a2 linear-gradient(rgba(255,255,255,.25),rgba(120,80,30,.08));color:#3a2915;border:1px solid rgba(110,75,30,.35);border-radius:5px 8px 5px 7px;padding:2px calc(10px * var(--s)) 3px;box-shadow:0 2px 0 rgba(110,75,30,.25),0 8px 14px -9px rgba(30,15,0,.6);transform:rotate(var(--tilt,-2deg));transition:transform .25s var(--calm)}
-.plant:nth-child(even) .ptag{--tilt:2deg}
+.field .plant:nth-child(even) .ptag{--tilt:2deg}
 .plant-hit:hover .ptag{transform:rotate(0) translateY(-2px)}
 .ptag b{max-width:100%;font:700 calc(21px * max(var(--s),.8)) "Gaegu",cursive;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ptag small{max-width:100%;font-size:calc(14px * max(var(--s),.85));color:#6e5030;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.plant.me .ptag{background-color:#f3c9b8}
-.plant.free .ptag{background:rgba(255,248,232,.55);border-style:dashed}
+.field .plant.me .ptag{background-color:#f3c9b8}
+.field .plant.free .ptag{background:rgba(255,248,232,.55);border-style:dashed}
 .ptag .here-dot{width:8px;height:8px;margin-right:4px}
 /* a little "Visit" bubble above the flower when you point at it */
 .go{position:absolute;z-index:3;top:0;left:50%;display:inline-flex;align-items:center;gap:2px;padding:2px 6px 2px 12px;font:700 17px/1.2 "Gaegu",cursive;font-style:normal;color:var(--on);background:var(--pink) var(--sheen);border:1px solid rgba(90,40,30,.25);border-radius:999px;box-shadow:var(--lift-s);white-space:nowrap;pointer-events:none;opacity:0;transform:translate(-50%,-40%) scale(.85);transition:opacity .2s,transform .25s var(--calm)}
 .go svg{display:block;width:18px;height:18px}
-.plant.me .go{background-color:var(--mint)}
+.field .plant.me .go{background-color:var(--mint)}
 .plant-hit:hover .go,.plant-hit:focus-visible .go{opacity:1;transform:translate(-50%,-70%) scale(1)}
 .picons{position:absolute;left:50%;top:0;display:flex;gap:2px;transform:translate(-50%,-72%)}
 .pico{display:inline-flex;align-items:center;gap:1px;height:22px;min-width:22px;justify-content:center;padding:2px;color:var(--on);background:#fbf4e3;border:1px solid rgba(70,50,20,.22);border-radius:999px;font:700 14px/1 "Gaegu",cursive;box-shadow:0 2px 5px -2px rgba(30,15,0,.45)}

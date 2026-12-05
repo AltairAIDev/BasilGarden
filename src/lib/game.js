@@ -17,8 +17,13 @@ export const KINDS = {
   lily: { label: 'Lily', mean: 'a pure heart', petal: '#b393de', pot: '#86ab95' },
   forget: { label: 'Forget-me-not', mean: 'remember me', petal: '#6f98d4', pot: '#d9a46c' },
   daisy: { label: 'Daisy', mean: 'innocence', petal: '#f7f1e3', pot: '#cfae58' },
-  // These three are unlocked with seeds from pressed flowers (see PERKS below).
-  rose: { label: 'Rose', mean: 'love, said out loud', petal: '#c8384f', pot: '#7f9a8a', seeds: 5 },
+  // The OMORI friends' flowers: free to plant from the start, no seeds needed.
+  whitetulip: { label: 'White tulip', mean: 'forgiveness', petal: '#f7f4ec', pot: '#9aa7b8' },
+  lilyvalley: { label: 'Lily of the valley', mean: 'happiness, come back again', petal: '#fbfaf3', pot: '#8fae9a' },
+  gladiolus: { label: 'Gladiolus', mean: 'strength of character', petal: '#ee7f6b', pot: '#b9a07a' },
+  rose: { label: 'Rose', mean: 'love, said out loud', petal: '#c8384f', pot: '#7f9a8a' },
+  cactus: { label: 'Cactus', mean: 'warmth that endures', petal: '#f08aa8', pot: '#d48a62' },
+  // These two are unlocked with seeds from pressed flowers (see PERKS below).
   lavender: { label: 'Lavender', mean: 'quiet devotion', petal: '#9b7fd1', pot: '#d8c3a0', seeds: 5 },
   moonflower: { label: 'Moonflower', mean: 'dreaming of you', petal: '#eeeefc', pot: '#5e6f9e', seeds: 8 }
 };

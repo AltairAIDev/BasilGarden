@@ -7,7 +7,7 @@ Built with Svelte 5, Vite and Firebase (Authentication and Cloud Firestore).
 ## How it plays
 
 - **Log in with a username and password.** No email is needed. Your flower follows you to any device you log in on.
-- **Plant**: pick one of six flowers (sunflower, tulip, gardenia, lily, forget-me-not, daisy) and name it.
+- **Plant**: pick one of seven flowers (sunflower, tulip, gardenia, lily, forget-me-not, daisy, white tulip) and name it. **Publish the updated [firestore.rules](firestore.rules)** (`npm run deploy`) before anyone plants one.
 - **Flowers grow slowly, in real time.** A flower only grows while it's watered, about one step every hour. Clicking doesn't make it grow faster. Watered every day, a flower sprouts in 6 hours, becomes a seedling after about a day, a bud after 3 to 4 days, **blooms after about a week** and reaches full bloom after about 10 days. After that it grows an extra blossom every 3 days, up to 4.
 - **Water once a day**: each watering keeps the flower growing for 30 hours and gives petals. Water on back-to-back days to build a streak for more petals. A flower that misses its water droops and stops growing until it's watered again. It never dies.
 - **Tap to tend**: each tap earns petals. Spend them on upgrades, each with a level limit: a petal basket (more petals per tap), a sunny windowsill (10% faster growth per level, up to 50%) and humming while you water (water lasts 6 hours longer per level).
