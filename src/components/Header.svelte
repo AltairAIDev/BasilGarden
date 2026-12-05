@@ -3,6 +3,7 @@
   import EventPill from './EventPill.svelte';
   import SoundMenu from './SoundMenu.svelte';
   import UserMenu from './UserMenu.svelte';
+  import LookAround from './LookAround.svelte';
   import { sfx } from '../lib/sound.svelte.js';
   import { stageIcon } from '../lib/icons.js';
 
@@ -24,6 +25,7 @@
 
   <div class="tools">
     <EventPill />
+    <LookAround />
     <SoundMenu />
     {#if S.uid}
       <UserMenu {route} />

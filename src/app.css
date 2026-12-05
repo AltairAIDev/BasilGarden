@@ -46,11 +46,16 @@ a{color:inherit}
 /* the painted backdrop (Scene.svelte, scene.js): a sky that follows the clock, the clouds, the far garden, the near
    bushes, and a layer of light. After dark (by the clock, not the colour scheme) the night lights replace the day's.
    Its bottom edge fades into the lawn tile, so there is no seam where the backdrop ends. */
-.world{position:relative;isolation:isolate}
+.world{position:relative;isolation:isolate;touch-action:pan-y pinch-zoom}
+/* dragging the sky to look around: a sideways swipe turns the camera, so the page leaves it alone (an up-and-down
+   swipe still scrolls, pinching still zooms) */
+html.looking,html.looking *{cursor:grabbing!important;-webkit-user-select:none!important;user-select:none!important}
 .scene{position:absolute;left:0;right:0;top:0;height:var(--horizon,560px);z-index:-1;overflow:hidden;
   -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 80px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 80px),transparent)}
 .scene canvas,.scene svg{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:50% 100%}
-.scene .clouds{animation:lvClouds 90s ease-in-out infinite alternate}
+/* the camera (Scene.svelte) copies what it sees of the panorama into these canvases; the clouds' canvas reaches 6%
+   past each side, for its drift */
+.scene .clouds{left:-6%;right:auto;width:112%;animation:lvClouds 90s ease-in-out infinite alternate}
 .scene .near{transform-origin:50% 100%;animation:lvBreeze 9s ease-in-out infinite}
 .scene .night,.scene.after-dark .day{display:none}
 .scene.after-dark .night{display:inline}
@@ -91,6 +96,12 @@ a{color:inherit}
 .tool:hover{background:var(--glass-solid);transform:translateY(-1px)}
 .tool:focus-visible{outline:2px dashed var(--ink);outline-offset:3px}
 .tool-ico{display:block;width:24px;height:24px}
+/* the camera's button (LookAround.svelte), and the hint under it on a first visit */
+.look-wrap{position:relative}
+.look svg{display:block;width:24px;height:24px}
+.look.away{color:var(--on);background:color-mix(in srgb,var(--sun) 80%,transparent) var(--sheen)}
+.look-hint{position:absolute;right:0;top:calc(100% + 12px);z-index:40;white-space:nowrap;font-size:16px;color:var(--ink);background:var(--glass-solid);border:1px solid var(--glass-line);border-radius:999px;padding:5px 14px;box-shadow:var(--glass-lift);pointer-events:none;animation:popIn .32s var(--calm)}
+.look-hint::before{content:"";position:absolute;right:15px;top:-6px;width:10px;height:10px;background:inherit;border:inherit;border-width:1px 0 0 1px;transform:rotate(45deg)}
 .tool-ico svg{display:block;width:100%;height:100%}
 .tool-text{padding:0 16px}
 .pop-wrap,.ev-wrap{position:relative}
