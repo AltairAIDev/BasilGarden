@@ -165,14 +165,15 @@
     if (n) { rename(n); editing = false; }
   }
 
-  // The lawn in the backdrop starts just behind the pot, so the pot stands on the grass.
+  // The backdrop ends at the pot's foot (.95 of the way down its 260-tall picture), so the pot stands on the painted
+  // lawn in front of the fence, and the plain lawn below takes up less of the page.
   $effect(() => {
     if (!potEl) return;
     const world = potEl.closest('.world');
     const place = () => {
       const wr = world.getBoundingClientRect(), pr = potEl.getBoundingClientRect();
       const sc = Math.min(pr.width / 200, pr.height / 260);
-      S.horizon = Math.max(240, Math.round(pr.top - wr.top + (pr.height - 260 * sc) / 2 + 0.7 * 260 * sc));
+      S.horizon = Math.max(240, Math.round(pr.top - wr.top + (pr.height - 260 * sc) / 2 + 0.95 * 260 * sc));
     };
     const ro = new ResizeObserver(place);
     ro.observe(world);

@@ -189,6 +189,10 @@ html.looking,html.looking *{cursor:grabbing!important;-webkit-user-select:none!i
   .tools{position:relative}
   .pop-wrap,.ev-wrap{position:static}
   .mixer,.ev-card{width:min(360px,calc(100vw - 2 * max(4vw,16px)))}
+  /* no room for the camera's button beside the brand: a swipe of the sky turns it; the hint hangs from the tools */
+  .look{display:none}
+  .look-wrap{position:static}
+  .look-hint::before{display:none}
   .pop,.ev-card{max-height:calc(100dvh - 90px);overflow-y:auto;overscroll-behavior:contain}
 }
 @media(max-width:560px){.ev-pill b{display:none}.ev-pill{padding:0 12px 0 8px}}
