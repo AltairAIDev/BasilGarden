@@ -7,7 +7,7 @@
 // It turns itself on for phones and tablets, low-memory or low-core devices and data saver, and a few seconds after
 // load it watches the frame rate: if the page stutters, it turns on and remembers that for the next visit. The
 // visitor can always choose for themselves in the account menu. Add ?smooth=1 or ?smooth=0 to the address to test.
-// Whatever turns it on, <html> gets the class `lite`, which app.css uses.
+// Whatever turns it on, <html> gets the class `lite`, which the styles key off (the `lite:` variant in app.css).
 
 const KEY = 'bg-smooth';        // 'on' | 'off': the visitor's own choice
 const SLOW = 'bg-smooth-auto';  // '1' once the frame-rate check found this device struggling

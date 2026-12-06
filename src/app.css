@@ -3,991 +3,346 @@
    PICTURE your potted flower standing on the lawn, then everyone's flowers planted together in one open field, paper name tags at their feet
    COLOUR by day sunlit deep greens with marigold, coral and cream; by night a violet dusk sky, teal shadow and firefly gold.
           No black outlines: edges come from light and shade. A fine grain sits over everything.
-   TYPE   Gaegu for headings and numbers, Patrick Hand for text
-   LAYOUT laptop: pot left on the grass, paper card right; the garden field on its own page */
+   TYPE   Gaegu for headings and numbers (font-hand), Patrick Hand for text (font-body)
+   LAYOUT laptop: pot left on the grass, paper card right; the garden field on its own page
 
-:root{
-  color-scheme:light dark;
-  --ink:light-dark(#2f2a20,#ecefe4);
-  --soft:light-dark(#6c6553,#a7b5ae);
-  --on:#2a2418;
-  --paper:light-dark(rgba(253,247,233,.9),rgba(15,30,37,.84));
-  --paper-solid:light-dark(#fbf4e3,#14262d);
-  --line:light-dark(rgba(84,64,34,.2),rgba(170,226,214,.16));
-  --line2:light-dark(rgba(84,64,34,.34),rgba(170,226,214,.3));
-  --lift:0 1px 0 rgba(255,255,255,.35) inset,0 14px 34px -16px rgba(30,22,8,.55),0 3px 8px -3px rgba(30,22,8,.22);
-  --lift-s:0 1px 0 rgba(255,255,255,.3) inset,0 6px 14px -8px rgba(30,22,8,.55);
-  --pink:#e9a49c;--lav:#bcaadf;--mint:#b4d29c;--sky:#aed0d8;--sun:#f2c45c;--coral:#e2875a;
-  --lawn:light-dark(#5f8e46,#173630);
-  --wood:#a96f3e;--wood2:#c48a52;--wood-line:rgba(58,32,12,.5);
-  --hand:255px 15px 225px 15px/15px 225px 15px 255px;
-  --sheen:linear-gradient(rgba(255,255,255,.3),rgba(255,255,255,0) 62%);
-  /* fine speckle grain and a soft paper mottle, both made by the browser from noise */
-  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .16 0 0 0 0 .12 0 0 0 0 .07 1.7 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --mottle:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .02' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .42 0 0 0 0 .22 0 0 .5 0 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
-}
-@media(prefers-color-scheme:dark){
-  :root{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .85 0 0 0 0 .95 0 0 0 0 .9 1.7 0 0 0 -.66'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");--mottle:linear-gradient(transparent,transparent)}
-}
-*{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:16px}
-/* --lawnTile is painted at start-up (see scene.js); until then the lawn is a plain colour */
-body{margin:0;background:var(--lawn) var(--lawnTile,none);color:var(--ink);font:18px/1.5 "Patrick Hand","Comic Sans MS",cursive;overflow-x:clip}
-body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;background:var(--grain);opacity:.32}
-h1,h2,h3,.h3,.brand,.num,dd,.btn{font-family:"Gaegu","Patrick Hand",cursive}
-h1{font-size:clamp(38px,5vw,52px);line-height:1.05;margin:0;text-wrap:balance}
-h2{font-size:clamp(32px,4vw,42px);line-height:1.05;margin:0}
-.h3{font-size:26px;margin:22px 0 8px}
-p{margin:0}
-a{color:inherit}
-[hidden]{display:none!important}
-.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+   Styling is Tailwind: the tokens live in @theme below, the markup carries the utilities. What is left here is what
+   many components share (paper, glass, buttons, popovers) and what utilities can't say well (the grain, range sliders). */
 
-/* the painted backdrop (Scene.svelte, scene.js): a sky that follows the clock, the clouds, the far garden, the near
-   bushes, and a layer of light. After dark (by the clock, not the colour scheme) the night lights replace the day's.
-   Its bottom edge fades into the lawn tile, so there is no seam where the backdrop ends. */
-.world{position:relative;isolation:isolate;touch-action:pan-y pinch-zoom}
-/* dragging the sky to look around: a sideways swipe turns the camera, so the page leaves it alone (an up-and-down
-   swipe still scrolls, pinching still zooms) */
-html.looking,html.looking *{cursor:grabbing!important;-webkit-user-select:none!important;user-select:none!important}
-.scene{position:absolute;left:0;right:0;top:0;height:var(--horizon,560px);z-index:-1;overflow:hidden;
-  -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 80px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 80px),transparent)}
-.scene canvas,.scene svg{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:50% 100%}
-/* the camera (Scene.svelte) copies what it sees of the panorama into these canvases; the clouds' canvas reaches 6%
-   past each side, for its drift */
-.scene .clouds{left:-6%;right:auto;width:112%;animation:lvClouds 90s ease-in-out infinite alternate}
-.scene .near{transform-origin:50% 100%;animation:lvBreeze 9s ease-in-out infinite}
-.scene .night,.scene.after-dark .day{display:none}
-.scene.after-dark .night{display:inline}
+@import "tailwindcss";
 
-/* paper surfaces */
-.card-paper{background:var(--mottle),var(--paper);border:1.5px solid var(--line);border-radius:18px 14px 20px 12px;padding:clamp(18px,3vw,30px);box-shadow:var(--lift);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.paper{background:var(--paper);border:1.5px solid var(--line);border-radius:var(--hand);padding:8px 18px;width:fit-content;max-width:100%;box-shadow:var(--lift-s)}
+/* smooth mode (perf.svelte.js puts .lite on <html>): the same picture with less work every frame */
+@custom-variant lite (&:where(.lite, .lite *));
 
-/* the header: one calm, frosted bar. Brand on the left, two tabs in the middle,
-   and a small cluster on the right: the weather, the soundscape, and you. */
-:root{
-  --glass:light-dark(rgba(255,251,240,.6),rgba(12,24,30,.46));
-  --glass-solid:light-dark(rgba(253,249,238,.94),rgba(16,30,37,.94));
-  --glass-line:light-dark(rgba(255,255,255,.75),rgba(255,255,255,.11));
-  --glass-lift:inset 0 1px 0 light-dark(rgba(255,255,255,.7),rgba(255,255,255,.08)),0 10px 30px -16px rgba(10,16,10,.55);
-  --calm:cubic-bezier(.22,.8,.3,1);
-}
-.top{position:relative;z-index:30;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px 16px;padding:14px max(4vw,16px) 6px}
-.brand{justify-self:start;display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 18px 0 12px;font-size:28px;font-weight:700;line-height:1;text-decoration:none;color:var(--ink);letter-spacing:.5px;background:var(--glass);border:1px solid var(--glass-line);border-radius:999px;box-shadow:var(--glass-lift);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);transition:background .3s}
-.brand:hover{background:var(--glass-solid)}
-.brand:focus-visible{outline:2px dashed currentColor;outline-offset:4px;border-radius:8px}
-.brand-ico{display:block;width:30px;height:30px;color:currentColor;filter:drop-shadow(0 2px 4px rgba(0,0,0,.2));animation:breathe 6s ease-in-out infinite;transform-origin:50% 90%}
-.brand-ico svg{display:block;width:100%;height:100%}
-@keyframes breathe{50%{transform:rotate(-4deg) scale(1.04)}}
+@theme {
+  /* the layout breaks where the old stylesheet did: max-lg: means "720px and narrower", xl: "861px and wider" */
+  --breakpoint-*: initial;
+  --breakpoint-2xs: 351px;
+  --breakpoint-xs: 401px;
+  --breakpoint-sm: 441px;
+  --breakpoint-md: 521px;
+  --breakpoint-ml: 561px;
+  --breakpoint-lg: 721px;
+  --breakpoint-xl: 861px;
+  --breakpoint-2xl: 901px;
 
-/* the two tabs: a soft pill slides under the one you're on */
-.seg{grid-column:2;position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:999px;background:var(--glass);border:1px solid var(--glass-line);box-shadow:var(--glass-lift);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3)}
-.seg a{position:relative;z-index:1;text-align:center;text-decoration:none;font-size:18px;line-height:1;padding:9px 20px;border-radius:999px;color:var(--soft);white-space:nowrap;transition:color .4s var(--calm)}
-.seg a:hover{color:var(--ink)}
-.seg a.on{color:var(--on)}
-.seg a:focus-visible{outline:2px dashed var(--ink);outline-offset:-3px}
-.seg-glow{position:absolute;z-index:0;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:var(--sun) var(--sheen);box-shadow:0 4px 14px -6px rgba(150,100,10,.7);transform:translateX(calc(var(--i) * 100%));transition:transform .55s var(--calm),opacity .3s}
-.seg.none .seg-glow{opacity:0}
+  --font-hand: "Gaegu", "Patrick Hand", cursive;
+  --font-body: "Patrick Hand", "Comic Sans MS", cursive;
+  --font-mono: ui-monospace, Consolas, monospace;
 
-/* the right-hand cluster */
-.tools{grid-column:3;justify-self:end;display:flex;align-items:center;gap:8px}
-.tool{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:42px;min-width:42px;font:inherit;font-size:16px;color:var(--ink);background:var(--glass);border:1px solid var(--glass-line);border-radius:999px;padding:0 12px;cursor:pointer;text-decoration:none;box-shadow:var(--glass-lift);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);transition:background .3s,transform .3s var(--calm)}
-.tool:hover{background:var(--glass-solid);transform:translateY(-1px)}
-.tool:focus-visible{outline:2px dashed var(--ink);outline-offset:3px}
-.tool-ico{display:block;width:24px;height:24px}
-/* the camera's button (LookAround.svelte), and the hint under it on a first visit */
-.look-wrap{position:relative}
-.look svg{display:block;width:24px;height:24px}
-.look.away{color:var(--on);background:color-mix(in srgb,var(--sun) 80%,transparent) var(--sheen)}
-.look-hint{position:absolute;right:0;top:calc(100% + 12px);z-index:40;white-space:nowrap;font-size:16px;color:var(--ink);background:var(--glass-solid);border:1px solid var(--glass-line);border-radius:999px;padding:5px 14px;box-shadow:var(--glass-lift);pointer-events:none;animation:popIn .32s var(--calm)}
-.look-hint::before{content:"";position:absolute;right:15px;top:-6px;width:10px;height:10px;background:inherit;border:inherit;border-width:1px 0 0 1px;transform:rotate(45deg)}
-.tool-ico svg{display:block;width:100%;height:100%}
-.tool-text{padding:0 16px}
-.pop-wrap,.ev-wrap{position:relative}
+  --color-*: initial;
+  --color-white: #fff;
+  --color-black: #000;
+  --color-ink: light-dark(#2f2a20, #ecefe4);
+  --color-soft: light-dark(#6c6553, #a7b5ae);
+  --color-on: #2a2418;
+  --color-paper: light-dark(rgba(253, 247, 233, .9), rgba(15, 30, 37, .84));
+  --color-paper-solid: light-dark(#fbf4e3, #14262d);
+  --color-line: light-dark(rgba(84, 64, 34, .2), rgba(170, 226, 214, .16));
+  --color-line2: light-dark(rgba(84, 64, 34, .34), rgba(170, 226, 214, .3));
+  --color-pink: #e9a49c;
+  --color-lav: #bcaadf;
+  --color-mint: #b4d29c;
+  --color-sky: #aed0d8;
+  --color-sun: #f2c45c;
+  --color-coral: #e2875a;
+  --color-danger: #e48a7c;
+  --color-lawn: light-dark(#5f8e46, #173630);
+  --color-wood: #a96f3e;
+  --color-wood-line: rgba(58, 32, 12, .5);
+  /* the cream of little tags and badges, a touch darker after dark so dark icons still read on it */
+  --color-chalk: light-dark(#fbf4e3, #e9e2cf);
+  --color-cream: #fdf8ec;
+  --color-glass: light-dark(rgba(255, 251, 240, .6), rgba(12, 24, 30, .46));
+  --color-glass-solid: light-dark(rgba(253, 249, 238, .94), rgba(16, 30, 37, .94));
+  --color-glass-line: light-dark(rgba(255, 255, 255, .75), rgba(255, 255, 255, .11));
+  /* the garden field's grass tufts, sunny patches and pebbles */
+  --color-tuft: light-dark(#3d6a30, #0d2823);
+  --color-patch: light-dark(rgba(255, 244, 190, .13), rgba(150, 220, 200, .05));
+  --color-pebble: light-dark(#c2b69c, #3a4a47);
+  /* the calm side card */
+  --color-calm: light-dark(rgba(252, 248, 237, .86), rgba(13, 25, 31, .74));
+  --color-quiet: light-dark(rgba(47, 42, 32, .05), rgba(236, 239, 228, .05));
+  --color-ring-in: light-dark(#fbf6ea, #14262d);
 
-/* the weather pill */
-.ev-pill{padding:0 14px 0 8px}
-.ev-pill b{font:700 19px "Gaegu",cursive}
-.ev-pill small{font-size:15px;opacity:.85;white-space:nowrap}
-.ev-pill.on{background:color-mix(in srgb,var(--sun) 85%,transparent) var(--sheen);color:var(--on);animation:evGlow 3.2s ease-in-out infinite}
-@keyframes evGlow{50%{box-shadow:var(--glass-lift),0 0 0 6px color-mix(in srgb,var(--sun) 30%,transparent)}}
+  --shadow-lift: 0 1px 0 rgba(255, 255, 255, .35) inset, 0 14px 34px -16px rgba(30, 22, 8, .55), 0 3px 8px -3px rgba(30, 22, 8, .22);
+  --shadow-lift-s: 0 1px 0 rgba(255, 255, 255, .3) inset, 0 6px 14px -8px rgba(30, 22, 8, .55);
+  --shadow-glass: inset 0 1px 0 light-dark(rgba(255, 255, 255, .7), rgba(255, 255, 255, .08)), 0 10px 30px -16px rgba(10, 16, 10, .55);
+  --shadow-pop: inset 0 1px 0 light-dark(rgba(255, 255, 255, .7), rgba(255, 255, 255, .08)), 0 10px 30px -16px rgba(10, 16, 10, .55), 0 24px 50px -20px rgba(10, 16, 10, .6);
+  --shadow-sunk: inset 0 2px 4px rgba(30, 20, 5, .15);
 
-/* the sound button: three little bars sway while something is playing */
-.snd-btn{width:42px;padding:0}
-.snd-btn.live{color:var(--on);background:color-mix(in srgb,var(--mint) 80%,transparent) var(--sheen)}
-.eq{display:flex;align-items:flex-end;gap:3px;height:16px}
-.eq i{display:block;width:3px;height:100%;border-radius:2px;background:currentColor;transform-origin:50% 100%;animation:eq 1.8s ease-in-out infinite}
-.eq i:nth-child(2){animation-duration:2.3s;animation-delay:-.6s}
-.eq i:nth-child(3){animation-duration:2.0s;animation-delay:-1.1s}
-@keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+  /* a hand-cut, slightly wobbly corner */
+  --radius-hand: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  --radius-paper: 18px 14px 20px 12px;
 
-/* your avatar: your first letter on a warm circle */
-.avatar{position:relative;width:42px;padding:0;font:700 22px/1 "Gaegu",cursive;color:var(--on);background:linear-gradient(140deg,#f6d27a,#e9a49c);border-color:rgba(255,255,255,.5)}
-.avatar:hover{background:linear-gradient(140deg,#f8da8c,#eeb0a8)}
-.sync-dot{position:absolute;top:2px;right:2px;width:9px;height:9px;border-radius:50%;background:var(--sky);box-shadow:0 0 0 2px var(--glass-solid);animation:herePulse 1.6s ease-in-out infinite}
+  --ease-calm: cubic-bezier(.22, .8, .3, 1);
+  --ease-spring: cubic-bezier(.3, .7, .35, 1.25);
 
-/* popovers: the mixer and the account menu */
-.pop{position:absolute;right:0;top:calc(100% + 12px);z-index:40;background:var(--glass-solid);border:1px solid var(--glass-line);border-radius:22px;box-shadow:var(--glass-lift),0 24px 50px -20px rgba(10,16,10,.6);-webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3);animation:popIn .32s var(--calm);transform-origin:90% 0}
-@keyframes popIn{from{opacity:0;transform:translateY(-6px) scale(.97)}}
-.pop-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
-.pop-title{font:700 26px/1 "Gaegu",cursive}
-.mixer{width:min(340px,calc(100vw - 32px));padding:18px 18px 14px}
-.moods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:14px}
-.mood{display:grid;justify-items:center;gap:3px;font:inherit;font-size:14px;line-height:1.1;text-align:center;color:var(--soft);background:color-mix(in srgb,var(--ink) 5%,transparent);border:1px solid transparent;border-radius:14px;padding:9px 4px 7px;cursor:pointer;transition:background .3s,color .3s,transform .3s var(--calm)}
-.mood:hover{color:var(--ink);transform:translateY(-2px)}
-.mood.on{color:var(--on);background:color-mix(in srgb,var(--sun) 70%,var(--glass-solid));border-color:rgba(150,100,20,.3)}
-.mood:focus-visible{outline:2px dashed var(--ink);outline-offset:2px}
-.mood-ico{display:block;width:28px;height:28px}
-.mood-ico svg{display:block;width:100%;height:100%}
-.faders{display:grid;gap:4px;transition:opacity .4s}
-.faders.muted{opacity:.45}
-.fader{display:grid;grid-template-columns:26px 92px minmax(0,1fr);align-items:center;gap:8px;min-height:34px}
-.fader.master{margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}
-.fader-ico{display:block;width:24px;height:24px;opacity:.45;filter:grayscale(.7);transition:opacity .4s,filter .4s}
-.fader-ico.lit{opacity:1;filter:none}
-.fader-ico svg{display:block;width:100%;height:100%}
-.fader-name{font-size:16px;line-height:1.1;white-space:nowrap}
-.fader-name small{display:block;font-size:12px;color:var(--soft)}
-.fader input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;margin:0;padding:0;border:0;background:none;box-shadow:none;cursor:pointer}
-.fader input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,#a9cf86,#7fb6c4) 0/var(--v) 100% no-repeat,color-mix(in srgb,var(--soft) 22%,transparent)}
-.fader input[type=range]::-moz-range-track{height:6px;border-radius:6px;background:color-mix(in srgb,var(--soft) 22%,transparent)}
-.fader input[type=range]::-moz-range-progress{height:6px;border-radius:6px;background:linear-gradient(90deg,#a9cf86,#7fb6c4)}
-.fader input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;background:#fdf8ec;border:1px solid rgba(60,50,30,.25);box-shadow:0 2px 6px rgba(20,15,5,.35);transition:transform .2s}
-.fader input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fdf8ec;border:1px solid rgba(60,50,30,.25);box-shadow:0 2px 6px rgba(20,15,5,.35)}
-.fader input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.15)}
-.fader input[type=range]:focus-visible{outline:2px dashed var(--ink);outline-offset:2px;border-radius:6px}
-.pop-note{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:15px;color:var(--soft)}
-.pop-note svg{flex:none;width:22px;height:22px}
-.pop-opts{display:grid;gap:2px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
-.check{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--soft);cursor:pointer;min-height:32px}
-.check input{width:16px;height:16px;margin:0;padding:0;box-shadow:none;accent-color:#7fae5e}
-.switch.small{margin:0}
-.switch.small input{width:46px;height:26px}
-.switch.small .track{width:46px;height:26px}
-.switch.small .track::after{top:3px;left:3px;width:18px;height:18px}
-.switch.small input:checked+.track::after{transform:translateX(20px)}
-.menu{min-width:200px;padding:8px;display:grid}
-.menu-who{display:grid;padding:8px 12px 10px;margin-bottom:4px;border-bottom:1px solid var(--line)}
-.menu-who b{font:700 22px/1.1 "Gaegu",cursive}
-.menu-who small{font-size:14px;color:var(--soft)}
-.menu a,.menu button{display:block;width:100%;text-align:left;font:inherit;font-size:17px;color:var(--ink);text-decoration:none;background:none;border:0;border-radius:12px;padding:8px 12px;cursor:pointer;transition:background .2s}
-.menu a:hover,.menu button:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
-.menu a.on{background:color-mix(in srgb,var(--sun) 40%,transparent)}
-.menu a:focus-visible,.menu button:focus-visible{outline:2px dashed var(--ink);outline-offset:-2px}
+  --animate-breathe: breathe 6s ease-in-out infinite;
+  --animate-pop-in: pop-in .32s var(--ease-calm);
+  --animate-ev-glow: ev-glow 3.2s ease-in-out infinite;
+  --animate-soft-glow: soft-glow 3.2s ease-in-out infinite;
+  --animate-eq: eq 1.8s ease-in-out infinite;
+  --animate-sway: sway 1.6s ease-in-out infinite;
+  --animate-hop: hop .26s ease-out;
+  --animate-wobble: wobble .7s ease-out;
+  --animate-rise: rise .9s ease-out forwards;
+  --animate-burst: burst .95s cubic-bezier(.2, .7, .4, 1) forwards;
+  --animate-combo-in: combo-in .25s ease-out;
+  --animate-bob: bob 1.8s ease-in-out infinite;
+  --animate-can-bob: can-bob 2.6s ease-in-out infinite;
+  --animate-shake: shake .5s;
+  --animate-fall: fall .5s linear var(--d) infinite;
+  --animate-tag-pulse: tag-pulse 1.8s ease-in-out infinite;
+  --animate-ripple: ripple .8s ease-out forwards;
+  --animate-nudge: nudge .8s ease-in-out infinite;
+  --animate-node-pulse: node-pulse 2.4s ease-in-out infinite;
+  --animate-flow: flow 1.6s linear infinite;
+  --animate-bubble: bubble 2.4s ease-in infinite;
+  --animate-flicker: flicker 1.2s ease-in-out infinite;
+  --animate-flicker-slow: flicker 2.4s ease-in-out infinite;
+  --animate-spin-slow: spin 14s linear infinite;
+  --animate-wiggle: wiggle 2.2s ease-in-out infinite;
+  --animate-bought: bought .6s ease-out;
+  --animate-plant-sway: plant-sway var(--sway, 5s) ease-in-out var(--delay, 0s) infinite;
+  --animate-beat: beat .6s ease-in-out infinite;
+  --animate-heart-up: heart-up 1.2s ease-out var(--d) forwards;
+  --animate-trait-in: trait-in .5s ease-out;
+  --animate-trait-wait: trait-wait 1.6s ease-in-out infinite;
+  --animate-ring-breathe: ring-breathe 6s ease-in-out infinite;
+  --animate-clouds: clouds 90s ease-in-out infinite alternate;
+  --animate-breeze: breeze 9s ease-in-out infinite;
+  --animate-here: here var(--pulse, 2s) ease-in-out infinite;
 
-@media(max-width:900px){.ev-name{display:none}}
-@media(max-width:720px){
-  .top{grid-template-columns:minmax(0,1fr) auto;padding-top:12px}
-  .brand{font-size:24px;height:42px;padding:0 14px 0 10px}
-  .brand-ico{width:24px;height:24px}
-  .tools{grid-column:2;grid-row:1}
-  .seg{grid-column:1/-1;grid-row:2;justify-self:center;width:min(100%,360px)}
-  .brand{white-space:nowrap}
-  /* on a phone the popovers hang from the whole tool cluster (which sits at the screen's right edge),
-     not from their own button, so a wide panel never spills off the left side */
-  .tools{position:relative}
-  .pop-wrap,.ev-wrap{position:static}
-  .mixer,.ev-card{width:min(360px,calc(100vw - 2 * max(4vw,16px)))}
-  /* no room for the camera's button beside the brand: a swipe of the sky turns it; the hint hangs from the tools */
-  .look{display:none}
-  .look-wrap{position:static}
-  .look-hint::before{display:none}
-  .pop,.ev-card{max-height:calc(100dvh - 90px);overflow-y:auto;overscroll-behavior:contain}
-}
-@media(max-width:560px){.ev-pill b{display:none}.ev-pill{padding:0 12px 0 8px}}
-@media(max-width:400px){.ev-pill small{display:none}.ev-pill{width:40px;padding:0}}
-/* a narrow phone: the brand and the tools tighten up so they share the row without touching; if the brand still
-   doesn't fit it's clipped rather than slid under the tools, and on the narrowest screens only its flower shows */
-@media(max-width:720px){.brand{min-width:0;max-width:100%;overflow:hidden}.brand-name{overflow:hidden;text-overflow:clip}}
-@media(max-width:440px){
-  .top{gap:8px 8px;padding-left:12px;padding-right:12px}
-  .brand{font-size:21px;height:40px;gap:6px;padding:0 12px 0 8px;letter-spacing:.2px}
-  .brand-ico{width:22px;height:22px}
-  .tools{gap:6px}
-  .tools .tool{height:40px;min-width:40px}
-  .snd-btn,.avatar{width:40px}
-  .avatar{font-size:20px}
-}
-@media(max-width:350px){.brand-name{display:none}.brand{padding:0 9px}}
+  @keyframes breathe { 50% { transform: rotate(-4deg) scale(1.04) } }
+  @keyframes pop-in { from { opacity: 0; transform: translateY(-6px) scale(.97) } }
+  @keyframes ev-glow { 50% { box-shadow: var(--shadow-glass), 0 0 0 6px color-mix(in srgb, var(--color-sun) 30%, transparent) } }
+  @keyframes soft-glow { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-sun) 25%, transparent) } }
+  @keyframes eq { 0%, 100% { transform: scaleY(.3) } 50% { transform: scaleY(1) } }
+  @keyframes sway { 0%, 100% { transform: rotate(0) } 30% { transform: rotate(-1.6deg) } 70% { transform: rotate(1.6deg) } }
+  @keyframes hop { 35% { transform: scale(1.05, .93) } 70% { transform: scale(.98, 1.03) } 100% { transform: none } }
+  @keyframes wobble { 20% { transform: rotate(-7deg) } 40% { transform: rotate(6deg) } 60% { transform: rotate(-4deg) } 80% { transform: rotate(2deg) } }
+  @keyframes rise { 0% { transform: translateY(0) scale(.6) } 20% { transform: translateY(-14px) scale(1.15) } 100% { transform: translateY(-80px) scale(1); opacity: 0 } }
+  @keyframes burst { 0% { transform: translate(0, 0) rotate(0) scale(.3) } 60% { opacity: 1 } 100% { transform: translate(var(--dx), calc(var(--dy) + 70px)) rotate(var(--r)) scale(1); opacity: 0 } }
+  @keyframes combo-in { from { transform: rotate(8deg) scale(.4) } }
+  @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-6deg) } 50% { transform: translateY(-6px) rotate(-3deg) } }
+  @keyframes can-bob { 0%, 100% { transform: rotate(0) } 50% { transform: rotate(-4deg) translateY(-3px) } }
+  @keyframes shake { 20% { transform: rotate(-8deg) } 40% { transform: rotate(7deg) } 60% { transform: rotate(-5deg) } 80% { transform: rotate(3deg) } }
+  @keyframes fall { 0% { transform: translateY(0); opacity: 0 } 12% { opacity: 1 } 90% { opacity: 1 } 100% { transform: translateY(30cqw); opacity: 0 } }
+  @keyframes tag-pulse { 0%, 100% { transform: rotate(4deg) scale(1) } 50% { transform: rotate(2deg) scale(1.06) } }
+  @keyframes ripple { 0% { transform: scale(.2); opacity: 1 } 100% { transform: scale(1.8); opacity: 0 } }
+  @keyframes nudge { 50% { transform: translateY(3px) } }
+  @keyframes node-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-sun) 70%, transparent) } 50% { box-shadow: 0 0 0 8px transparent } }
+  @keyframes flow { to { background-position: 26px 0 } }
+  @keyframes bubble { to { transform: translateY(-32px); opacity: 0 } }
+  @keyframes flicker { 0%, 100% { transform: scale(1) rotate(0) } 30% { transform: scale(1.08, .95) rotate(-4deg) } 60% { transform: scale(.96, 1.06) rotate(3deg) } }
+  @keyframes spin { to { transform: rotate(1turn) } }
+  @keyframes wiggle { 0%, 80%, 100% { transform: rotate(0) } 85% { transform: rotate(-5deg) } 90% { transform: rotate(5deg) } 95% { transform: rotate(-3deg) } }
+  @keyframes bought { 0% { transform: scale(1) } 30% { transform: scale(1.04) rotate(-1deg); background: var(--color-mint) } 100% { transform: none } }
+  @keyframes plant-sway { 0%, 100% { transform: rotate(-1.4deg) } 50% { transform: rotate(1.4deg) } }
+  @keyframes beat { 50% { transform: scale(1.25) } }
+  @keyframes heart-up { 0% { opacity: 1; transform: translateY(0) scale(.4) rotate(var(--r)) } 100% { opacity: 0; transform: translateY(-150px) scale(1.2) rotate(calc(var(--r) * -1)) } }
+  @keyframes trait-in { 0% { transform: scale(.3) rotate(-30deg) } 70% { transform: scale(1.2) } }
+  @keyframes trait-wait { 50% { transform: scale(1.12) } }
+  @keyframes ring-breathe { 50% { transform: scale(1.025) } }
+  /* living backdrop: clouds drift and the near bushes bend in the breeze */
+  @keyframes clouds { from { transform: translateX(-4%) } to { transform: translateX(4%) } }
+  @keyframes breeze { 0%, 100% { transform: skewX(-.6deg) } 50% { transform: skewX(.7deg) } }
+  /* the 'here' pulse: a soft ring that swells and fades, on its own layer (only its size and opacity change, which
+     the GPU does alone; an animated box-shadow would repaint every frame) */
+  @keyframes here { 0%, 100% { opacity: 0; transform: scale(.6) } 50% { opacity: 1; transform: scale(1) } }
 
-.link{font:inherit;color:inherit;background:none;border:0;padding:6px 8px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;min-height:36px}
-.link:focus-visible{outline:2.5px dashed var(--ink);outline-offset:2px;border-radius:6px}
-.banner{background:color-mix(in srgb,var(--sun) 88%,transparent);color:var(--on);padding:10px max(5vw,16px);border-block:1px solid rgba(90,60,10,.25);font-size:17px;box-shadow:0 8px 20px -14px rgba(30,20,0,.6)}
-
-.loading{margin:80px auto;color:var(--soft)}
-.lead{color:var(--soft);max-width:60ch;margin-top:10px}
-
-/* my flower */
-.mine{padding-top:clamp(16px,3vw,40px)}
-.grow{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);max-width:1180px;margin:0 auto;align-items:start}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-
-/* the stage: the pot, the watering can, and everything that flies off them.
-   Sized as one box so the can knows where the soil is. */
-.stage{--petal:#e9a49c;position:relative;width:min(100%,440px,calc(64vh * 200 / 260));aspect-ratio:200/260;margin:0 auto;container-type:inline-size;user-select:none;-webkit-user-select:none}
-.pot{position:absolute;inset:0;display:block;padding:0;border:0;background:none;color:#2f2a20;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.pot:focus-visible{outline:2.5px dashed var(--ink);outline-offset:6px;border-radius:12px}
-.pot-art,.pot-art svg,.card svg{display:block;width:100%;height:100%}
-.pot-art{transform-origin:50% 96%}
-.pot:hover .pot-art{animation:sway 1.6s ease-in-out infinite}
-.pot-art svg{transform-origin:50% 96%}
-.pot.hop .pot-art svg{animation:hop .26s ease-out}
-@keyframes hop{35%{transform:scale(1.05,.93)}70%{transform:scale(.98,1.03)}100%{transform:none}}
-@keyframes sway{0%,100%{transform:rotate(0)}30%{transform:rotate(-1.6deg)}70%{transform:rotate(1.6deg)}}
-
-.float{position:absolute;top:30%;z-index:5;font:700 34px "Gaegu",cursive;color:#fffaf0;text-shadow:0 1px 2px rgba(40,25,5,.55),0 0 12px rgba(255,214,120,.8);pointer-events:none;animation:rise .9s ease-out forwards}
-.float.blue{color:#eaf7ff;text-shadow:0 1px 2px rgba(10,40,70,.6),0 0 12px rgba(120,200,255,.8);font-size:30px;white-space:nowrap;top:52%}
-@keyframes rise{0%{transform:translateY(0) scale(.6)}20%{transform:translateY(-14px) scale(1.15)}100%{transform:translateY(-80px) scale(1);opacity:0}}
-.bit{position:absolute;z-index:4;width:14px;height:18px;margin:-9px 0 0 -7px;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.55),transparent 55%),var(--petal);border-radius:0 100% 0 100%;box-shadow:inset -2px -2px 3px rgba(60,30,10,.25);pointer-events:none;animation:burst .95s cubic-bezier(.2,.7,.4,1) forwards}
-@keyframes burst{0%{transform:translate(0,0) rotate(0) scale(.3)}60%{opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 70px)) rotate(var(--r)) scale(1);opacity:0}}
-.combo{position:absolute;top:6%;right:2%;z-index:5;font:700 30px/1.2 "Gaegu",cursive;color:var(--on);background:var(--sun) var(--sheen);border:1px solid rgba(90,60,10,.3);border-radius:999px;padding:0 12px;box-shadow:var(--lift-s),0 0 18px rgba(242,196,92,.6);transform:rotate(8deg);pointer-events:none;animation:comboIn .25s ease-out}
-@keyframes comboIn{from{transform:rotate(8deg) scale(.4)}}
-.tap-hint{position:absolute;top:16%;left:0;z-index:3;font:700 22px "Gaegu",cursive;color:var(--ink);background:var(--paper-solid);border:1.5px solid var(--line);border-radius:var(--hand);padding:0 12px;box-shadow:var(--lift-s);pointer-events:none;animation:bob 1.8s ease-in-out infinite}
-.tap-hint::after{content:"";position:absolute;right:-8px;bottom:6px;width:12px;height:12px;background:var(--paper-solid);border:1.5px solid var(--line);border-left:0;border-bottom:0;transform:rotate(45deg) skew(10deg,10deg)}
-@keyframes bob{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-6px) rotate(-3deg)}}
-
-/* the watering can: hold it and it lifts over the pot and pours */
-.can{position:absolute;left:70%;top:77%;z-index:3;width:32%;aspect-ratio:160/124;padding:0;border:0;background:none;cursor:grab;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;transform-origin:60% 64.5%;transition:transform .32s cubic-bezier(.3,.7,.35,1.25);filter:drop-shadow(2px 6px 5px rgba(30,20,5,.3))}
-.can-art,.can-art svg{display:block;width:100%;height:100%;pointer-events:none}
-.can.full.rest{animation:canBob 2.6s ease-in-out infinite}
-.can:not(.full){filter:saturate(.45) drop-shadow(2px 6px 5px rgba(30,20,5,.3))}
-.can.rest:hover{transform:translateY(-6px) rotate(-6deg)}
-.can.pour{transform:translate(-11%,-232%) rotate(-45deg);cursor:grabbing}
-.can.empty{animation:shake .5s}
-.can:focus-visible{outline:2.5px dashed var(--ink);outline-offset:4px;border-radius:12px}
-@keyframes canBob{0%,100%{transform:rotate(0)}50%{transform:rotate(-4deg) translateY(-3px)}}
-@keyframes shake{20%{transform:rotate(-8deg)}40%{transform:rotate(7deg)}60%{transform:rotate(-5deg)}80%{transform:rotate(3deg)}}
-.spout{position:absolute;left:6.3%;top:33%;width:0;height:0;transform:rotate(45deg)}
-.spout i{position:absolute;left:var(--x);top:0;width:6px;height:12px;margin-left:-3px;background:linear-gradient(90deg,rgba(255,255,255,.85),#8cc8e8 45%,#5e9fc4);border-radius:50% 50% 50% 50%/62% 62% 38% 38%;opacity:0;animation:fall .5s linear var(--d) infinite}
-@keyframes fall{0%{transform:translateY(0);opacity:0}12%{opacity:1}90%{opacity:1}100%{transform:translateY(30cqw);opacity:0}}
-.can-tag{position:absolute;right:-2%;top:68%;z-index:3;font:700 17px/1.3 "Gaegu",cursive;color:var(--on);background:var(--sky);border:1px solid rgba(30,60,70,.22);border-radius:8px 12px 8px 10px;padding:0 10px;white-space:nowrap;pointer-events:none;transform:rotate(4deg);box-shadow:var(--lift-s)}
-.can-tag:not(.ask){background:var(--paper-solid);color:var(--ink);border-color:var(--line)}
-.can-tag.ask{animation:tagPulse 1.8s ease-in-out infinite}
-@keyframes tagPulse{0%,100%{transform:rotate(4deg) scale(1)}50%{transform:rotate(2deg) scale(1.06)}}
-.pour-meter{position:absolute;left:12%;right:12%;bottom:-2px;z-index:6;height:32px;border:1.5px solid var(--line2);border-radius:999px;background:var(--paper-solid);overflow:hidden;box-shadow:var(--lift-s);pointer-events:none}
-.pour-meter i{position:absolute;inset:0 auto 0 0;background:var(--sky) repeating-linear-gradient(-45deg,transparent 0 8px,rgba(255,255,255,.4) 8px 13px)}
-.pour-meter b{position:relative;display:block;text-align:center;font:700 18px/29px "Gaegu",cursive;color:var(--ink)}
-.splash{position:absolute;left:66%;top:73.5%;z-index:3;pointer-events:none}
-.splash i{position:absolute;left:-30px;top:-8px;width:60px;height:16px;border:2px solid rgba(150,205,235,.85);border-radius:50%;opacity:0;animation:ripple .8s ease-out forwards}
-.splash i:nth-child(2){animation-delay:.12s}.splash i:nth-child(3){animation-delay:.24s}
-@keyframes ripple{0%{transform:scale(.2);opacity:1}100%{transform:scale(1.8);opacity:0}}
-
-/* the dialogue box types its line out (black with a white frame, like the text boxes it is a nod to) */
-.dialog{position:relative;background:#0d0d0d;color:#fff;border:3px solid #fff;box-shadow:0 0 0 3px #0d0d0d,0 14px 30px -12px rgba(0,0,0,.6);padding:14px 18px;min-height:80px;margin:18px 3px 0;font-size:19px;cursor:pointer}
-.dialog .ghost{visibility:hidden}
-.dialog .more{position:absolute;right:14px;bottom:8px;width:0;height:0;border:7px solid transparent;border-top:9px solid #fff;border-bottom:0;animation:nudge .8s ease-in-out infinite}
-@keyframes nudge{50%{transform:translateY(3px)}}
-
-/* buttons: painted tiles of colour, lit from above */
-.btn{font-size:22px;font-weight:700;color:var(--on);background:var(--pink) var(--sheen);border:1px solid rgba(70,40,20,.22);border-radius:var(--hand);padding:8px 22px;min-height:48px;box-shadow:0 2px 0 rgba(70,40,20,.2),0 10px 20px -12px rgba(30,15,5,.7);cursor:pointer;touch-action:manipulation}
-a.btn{display:inline-block;text-decoration:none}
-.btn{transition:transform .12s,box-shadow .12s,filter .12s}
-.btn:hover:not(:disabled){filter:brightness(1.05);transform:translateY(-2px);box-shadow:0 3px 0 rgba(70,40,20,.2),0 14px 24px -12px rgba(30,15,5,.75)}
-.btn:active{transform:translateY(1px);box-shadow:0 1px 0 rgba(70,40,20,.2),0 4px 10px -8px rgba(30,15,5,.7)}
-.btn:focus-visible{outline:2.5px dashed var(--ink);outline-offset:3px}
-.btn:disabled{background:var(--paper);color:var(--soft);box-shadow:none;cursor:default;transform:none;border:1.5px dashed var(--line2)}
-.btn.big{display:block;width:100%;font-size:28px;padding:10px 22px}
-
-.btn.small{font-size:18px;min-height:44px;padding:4px 14px}
-.mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:20px 0 0}
-.mini div{border:1.5px solid var(--line);border-radius:var(--hand);padding:6px 10px;text-align:center;background:color-mix(in srgb,var(--paper-solid) 60%,transparent)}
-.mini dt{color:var(--soft);font-size:15px}
-.mini dd{margin:0;font-size:26px;font-weight:700;line-height:1.1;white-space:nowrap}
-
-/* the side card */
-.title-row{display:flex;align-items:center;gap:12px}
-.icon-btn{flex:none;width:42px;height:42px;padding:7px;border:1.5px solid var(--line2);border-radius:50%;background:var(--paper-solid);color:var(--ink);cursor:pointer;box-shadow:var(--lift-s);transition:transform .15s,background .15s}
-.icon-btn svg{display:block;width:100%;height:100%}
-.icon-btn:hover{transform:rotate(-14deg) scale(1.1);background:var(--sun);color:var(--on)}
-.icon-btn:focus-visible{outline:2.5px dashed var(--ink);outline-offset:3px}
-.kept{color:var(--soft);margin:8px 0 20px}
-.kept em{font-style:normal;color:var(--ink);background:linear-gradient(transparent 58%,color-mix(in srgb,var(--sun) 55%,transparent) 58%)}
-.sub{color:var(--soft);font-size:16px;margin-top:4px}
-.num{font:700 24px "Gaegu",cursive;white-space:nowrap}
-.chip{display:inline-block;font:700 18px/1.3 "Gaegu",cursive;color:var(--on);background:var(--sun) var(--sheen);border:1px solid rgba(90,60,10,.25);border-radius:999px;padding:0 9px;margin-right:4px}
-
-/* growth path: six stages, a vine between them */
-.journey{margin:4px 0 20px}
-.path{--n:52px;position:relative}
-.path::before,.path::after{content:"";position:absolute;top:calc(var(--n) / 2 - 3px);left:calc(100% / 12);height:6px;border-radius:6px}
-.path::before{right:calc(100% / 12);background:color-mix(in srgb,var(--soft) 22%,transparent)}
-.path::after{width:calc((100% - 100% / 6) * var(--done));background:linear-gradient(#a9cf86,#6f9f52);box-shadow:0 0 8px rgba(160,210,120,.5);transition:width .6s}
-.path ol{position:relative;z-index:1;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
-.path li{display:grid;justify-items:center;align-content:start;gap:4px;text-align:center}
-.node{--p:0;display:grid;place-items:center;width:var(--n);height:var(--n);padding:8px;border-radius:50%;background:var(--paper-solid);border:1.5px solid var(--line2);color:var(--ink);box-shadow:var(--lift-s);transition:transform .2s}
-.node svg{display:block;width:100%;height:100%}
-.path li:hover .node{transform:translateY(-3px) rotate(-6deg)}
-.path li.done .node{background:var(--mint) var(--sheen);color:var(--on);border-color:rgba(50,80,30,.25)}
-.path li.now .node{color:var(--on);border-color:rgba(90,60,10,.3);background:radial-gradient(closest-side,#fdf6e4 76%,transparent 78%),conic-gradient(var(--sun) calc(var(--p) * 1turn),rgba(127,127,127,.28) 0);transform:scale(1.14);animation:nodePulse 2.4s ease-in-out infinite}
-.path li.now.paused .node{background:radial-gradient(closest-side,#eef0ec 76%,transparent 78%),conic-gradient(#9fb0b4 calc(var(--p) * 1turn),rgba(127,127,127,.28) 0);animation:none}
-.path li small{font-size:13px;line-height:1.1;color:var(--soft)}
-.path li.now small{color:var(--ink);font-weight:700}
-@keyframes nodePulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--sun) 70%,transparent)}50%{box-shadow:0 0 0 8px transparent}}
-.next{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 4px;margin-top:10px}
-
-/* water tank */
-.tank-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}
-.tank-ico{width:36px;height:36px;color:var(--ink)}
-.tank-ico svg,.btn-ico svg,.mini-ico svg,.chip-ico svg,.item-ico svg,.badge-ico svg,.heart-fly svg,.water-note svg{display:block;width:100%;height:100%}
-.tank{position:relative;height:26px;border:1.5px solid var(--line2);border-radius:14px;background:color-mix(in srgb,var(--paper-solid) 70%,transparent);box-shadow:inset 0 2px 5px rgba(30,20,5,.18);overflow:hidden}
-.tank>i{position:absolute;inset:0 auto 0 0;overflow:hidden;background:linear-gradient(#bfe2f2,#6fa9cf);transition:width .6s}
-.tank.low>i{background:linear-gradient(#f8d9b0,#e2945a)}
-.wave{position:absolute;left:0;right:0;top:4px;height:3px;border-radius:4px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.75) 0 12px,transparent 12px 26px);animation:flow 1.6s linear infinite}
-@keyframes flow{to{background-position:26px 0}}
-.bubbles em{position:absolute;bottom:-8px;width:6px;height:6px;border:1.5px solid rgba(255,255,255,.8);border-radius:50%;animation:bubble 2.4s ease-in infinite}
-.bubbles em:nth-child(1){left:12%}.bubbles em:nth-child(2){left:38%;animation-delay:.7s}.bubbles em:nth-child(3){left:64%;animation-delay:1.3s}.bubbles em:nth-child(4){left:86%;animation-delay:1.9s}
-@keyframes bubble{to{transform:translateY(-32px);opacity:0}}
-.water-note{display:flex;align-items:center;gap:6px;margin:8px 0 2px}
-.water-note svg{flex:none;width:20px;height:20px}
-.btn-ico{display:inline-block;width:30px;height:30px;vertical-align:-7px;margin-right:4px}
-.water-btn{margin-top:14px;background:var(--sky) var(--sheen)}
-
-/* stats */
-.panel-col{container-type:inline-size}
-.chips{list-style:none;margin:12px 0 0;padding:8px 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;border-block:1.5px dashed var(--line)}
-.chips li{display:flex;align-items:center;gap:5px;white-space:nowrap}
-.chip-ico{flex:none;width:22px;height:22px;color:var(--ink)}
-.chips small{font-size:14px;color:var(--soft)}
-.chips b{font:700 21px/1 "Gaegu",cursive}
-.chips li.hot .chip-ico{animation:flicker 1.2s ease-in-out infinite;transform-origin:50% 90%}
-.chips li.paused b{color:var(--soft)}
-.chip-ico.spin svg{animation:spin 14s linear infinite}
-@keyframes flicker{0%,100%{transform:scale(1) rotate(0)}30%{transform:scale(1.08,.95) rotate(-4deg)}60%{transform:scale(.96,1.06) rotate(3deg)}}
-@keyframes spin{to{transform:rotate(1turn)}}
-
-/* petal shop: three short rows */
-.shop-head{display:flex;align-items:baseline;justify-content:space-between;gap:2px 10px;margin:12px 0 6px}
-.shop-head small{font:15px "Patrick Hand",cursive;color:var(--soft)}
-.shop{display:grid;gap:6px}
-.item{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;color:inherit;background:color-mix(in srgb,var(--paper-solid) 75%,transparent);border:1.5px solid var(--line);border-radius:var(--hand);padding:6px 10px;cursor:pointer;overflow:hidden;transition:transform .15s,box-shadow .15s}
-.item-ico{flex:none;width:34px;height:34px;padding:5px;border:1px solid rgba(40,60,60,.2);border-radius:10px 8px 10px 8px;background:var(--sky) var(--sheen);color:var(--on)}
-.item-body{display:flex;flex-direction:column;min-width:0}
-.item b{display:flex;align-items:center;gap:8px;font:700 18px/1.1 "Gaegu",cursive}
-.item small{color:var(--soft);font-size:14px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pips{display:inline-flex;gap:3px}
-.pips i{width:8px;height:8px;border:1.5px solid var(--line2);border-radius:50%}
-.price{display:inline-flex;align-items:center;gap:3px;font:700 18px/1.3 "Gaegu",cursive;white-space:nowrap;color:var(--ink);background:var(--paper-solid);border:1.5px solid var(--line);border-radius:999px;padding:0 9px 0 6px}
-.price .mini-ico{width:16px;height:16px}
-.item:nth-child(2) .item-ico{background:var(--sun) var(--sheen)}
-.item:nth-child(3) .item-ico{background:var(--lav) var(--sheen)}
-.pips i.on{background:var(--sun);border-color:rgba(120,80,10,.4)}
-.mini-ico{display:inline-block;flex:none;width:20px;height:20px}
-.save{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(127,127,127,.16)}
-.save i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--coral));transition:width .4s}
-.item.ready{border-color:rgba(70,110,40,.35)}
-.item.ready .price{background:var(--mint) var(--sheen);color:var(--on);box-shadow:var(--lift-s);animation:wiggle 2.2s ease-in-out infinite}
-.item.ready:hover{transform:translateY(-3px) rotate(-.5deg);box-shadow:var(--lift)}
-.item.ready:active{transform:translateY(1px);box-shadow:var(--lift-s)}
-.item:focus-visible{outline:2.5px dashed var(--ink);outline-offset:3px}
-.item:disabled{cursor:default}
-.item:not(.ready):not(.full) .item-ico{filter:grayscale(.55)}
-.item.full{border-style:dashed}
-.item.full .price{background:var(--sun) var(--sheen);color:var(--on);padding:0 9px}
-.item.bought{animation:bought .6s ease-out}
-@keyframes wiggle{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-5deg)}90%{transform:rotate(5deg)}95%{transform:rotate(-3deg)}}
-@keyframes bought{0%{transform:scale(1)}30%{transform:scale(1.04) rotate(-1deg);background:var(--mint)}100%{transform:none}}
-
-.rename{margin:12px 0 0}
-
-/* planting */
-.plant.card-paper{max-width:920px;margin:clamp(10px,4vw,48px) auto}
-.kinds{border:0;padding:0;margin:24px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px}
-.kinds legend{font:700 24px "Gaegu",cursive;margin-bottom:8px;padding:0}
-.kind{position:relative;cursor:pointer}
-.kind input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.card{display:grid;justify-items:center;text-align:center;border:1.5px solid var(--line);border-radius:var(--hand);padding:6px 8px 10px;height:100%;color:var(--ink);background:color-mix(in srgb,var(--paper-solid) 60%,transparent);transition:transform .15s,box-shadow .15s}
-.kind:hover .card{transform:translateY(-3px);box-shadow:var(--lift-s)}
-.card svg{height:130px;width:auto}
-.card b{font:700 22px/1.1 "Gaegu",cursive}
-.card small{color:var(--soft);font-size:15px;line-height:1.2}
-.kind input:checked+.card{background:color-mix(in srgb,var(--sun) 40%,var(--paper-solid));border-color:rgba(150,100,20,.45);box-shadow:var(--lift-s),0 0 0 3px color-mix(in srgb,var(--sun) 45%,transparent)}
-.kind input:checked+.card small{color:var(--soft)}
-.kind input:focus-visible+.card{outline:2.5px dashed var(--ink);outline-offset:3px}
-.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:22px 0;align-items:end}
-.fields label{display:grid;gap:4px;font-size:18px}
-input{font:inherit;font-size:18px;color:var(--ink);background:color-mix(in srgb,var(--paper-solid) 80%,transparent);border:1.5px solid var(--line2);border-radius:10px 14px 9px 13px;padding:9px 12px;width:100%;box-shadow:inset 0 2px 4px rgba(30,20,5,.1)}
-input:focus-visible{outline:2.5px dashed var(--ink);outline-offset:2px}
-
-/* the shared garden: one open field, every flower planted in the grass and all in view at once.
-   Back rows are smaller (further away); click a flower to visit it. Laid out in Garden.svelte. */
-.ghead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:14px;max-width:1240px;margin:0 auto 26px}
-.sign{position:relative;background-color:var(--wood);background-image:linear-gradient(rgba(255,230,190,.2),rgba(40,20,5,.15)),repeating-linear-gradient(0deg,transparent 0 13px,rgba(60,30,10,.12) 13px 15px);color:#fff4e0;border:1px solid var(--wood-line);border-radius:8px 12px 7px 10px;padding:10px 24px 12px;box-shadow:0 2px 0 rgba(60,30,10,.4),0 16px 26px -14px rgba(20,10,0,.7);transform:rotate(-1.5deg)}
-.sign h2{color:#fff4e0;text-shadow:0 2px 3px rgba(50,25,5,.45)}
-.sign p{color:#f6dfbd;font-size:17px}
-.field{position:relative;max-width:1240px;margin:0 auto;
-  background:radial-gradient(ellipse 62% 58% at 50% 60%,light-dark(rgba(255,236,170,.17),rgba(130,210,180,.06)),transparent 74%)}
-.field-decor{position:absolute;inset:0;pointer-events:none}
-.field-decor svg{display:block;width:100%;height:100%;overflow:visible}
-.field-decor .tuft{fill:none;stroke:light-dark(#3d6a30,#0d2823);stroke-width:1.7;stroke-linecap:round;opacity:.75}
-.field-decor .patch{fill:light-dark(rgba(255,244,190,.13),rgba(150,220,200,.05))}
-.field-decor .pebble{fill:light-dark(#c2b69c,#3a4a47);opacity:.85}
-.field-decor .wild-a circle{fill:#fbf3e4}
-.field-decor .wild-b circle{fill:#f6c8d4}
-.field-decor .wild-c circle{fill:#cdb8ff}
-.field-decor .eye{fill:#f2c45c!important}
-.field .plant{position:absolute;width:var(--w);transform:translate(-50%,calc(var(--w) * -.86))}
-.field .plant:hover,.field .plant:focus-within{z-index:1000!important}
-/* flowers overlap, so only the drawing, a zone round the stem and the name tag take the pointer, never the empty air around them */
-.field .plant,.plant-hit{pointer-events:none}
-.plant-hit .sway svg g,.ptag,.pzone{pointer-events:auto}
-.pzone{position:absolute;z-index:-1;left:30%;right:30%;top:22%;height:calc(var(--w) * .66);border-radius:40% 40% 30% 30%}
-.plant-hit{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;width:100%;margin:0;padding:0;background:none;border:0;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.plant-hit:focus-visible{outline:2.5px dashed var(--ink);outline-offset:4px;border-radius:16px}
-/* a warm pool of light on the soil when you point at a flower (always on under your own) */
-.plant-hit::before{content:"";position:absolute;z-index:-1;left:14%;right:14%;top:calc(var(--w) * .7);height:calc(var(--w) * .18);border-radius:50%;background:radial-gradient(closest-side,rgba(255,236,160,.75),rgba(255,236,160,0));opacity:0;transition:opacity .25s}
-.plant-hit:hover::before,.plant-hit:focus-visible::before{opacity:1}
-.field .plant.me .plant-hit::before{opacity:.7}
-.plant-art{position:relative;display:block;width:100%;aspect-ratio:200/172;color:#2f2a20;transition:transform .25s var(--calm)}
-.plant-hit:hover .plant-art,.plant-hit:focus-visible .plant-art{transform:translateY(-6px) scale(1.05)}
-.plant-hit:active .plant-art{transform:translateY(-2px) scale(.98)}
-.sway{display:block;width:100%;height:100%;transform-origin:50% 92%;animation:plantSway var(--sway,5s) ease-in-out var(--delay,0s) infinite}
-.sway svg{display:block;width:100%;height:100%}
-@keyframes plantSway{0%,100%{transform:rotate(-1.4deg)}50%{transform:rotate(1.4deg)}}
-.field .plant.free .plant-art{opacity:.85}
-.ptag{position:relative;display:grid;justify-items:center;max-width:min(calc(var(--w) + 24px),calc(var(--cell) - 6px));margin-top:calc(-4px * var(--s));text-align:center;line-height:1.1;background:#ead3a2 linear-gradient(rgba(255,255,255,.25),rgba(120,80,30,.08));color:#3a2915;border:1px solid rgba(110,75,30,.35);border-radius:5px 8px 5px 7px;padding:2px calc(10px * var(--s)) 3px;box-shadow:0 2px 0 rgba(110,75,30,.25),0 8px 14px -9px rgba(30,15,0,.6);transform:rotate(var(--tilt,-2deg));transition:transform .25s var(--calm)}
-.field .plant:nth-child(even) .ptag{--tilt:2deg}
-.plant-hit:hover .ptag{transform:rotate(0) translateY(-2px)}
-.ptag b{max-width:100%;font:700 calc(21px * max(var(--s),.8)) "Gaegu",cursive;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ptag small{max-width:100%;font-size:calc(14px * max(var(--s),.85));color:#6e5030;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.field .plant.me .ptag{background-color:#f3c9b8}
-.field .plant.free .ptag{background:rgba(255,248,232,.55);border-style:dashed}
-.ptag .here-dot{width:8px;height:8px;margin-right:4px}
-/* a little "Visit" bubble above the flower when you point at it */
-.go{position:absolute;z-index:3;top:0;left:50%;display:inline-flex;align-items:center;gap:2px;padding:2px 6px 2px 12px;font:700 17px/1.2 "Gaegu",cursive;font-style:normal;color:var(--on);background:var(--pink) var(--sheen);border:1px solid rgba(90,40,30,.25);border-radius:999px;box-shadow:var(--lift-s);white-space:nowrap;pointer-events:none;opacity:0;transform:translate(-50%,-40%) scale(.85);transition:opacity .2s,transform .25s var(--calm)}
-.go svg{display:block;width:18px;height:18px}
-.field .plant.me .go{background-color:var(--mint)}
-.plant-hit:hover .go,.plant-hit:focus-visible .go{opacity:1;transform:translate(-50%,-70%) scale(1)}
-.picons{position:absolute;left:50%;top:0;display:flex;gap:2px;transform:translate(-50%,-72%)}
-.pico{display:inline-flex;align-items:center;gap:1px;height:22px;min-width:22px;justify-content:center;padding:2px;color:var(--on);background:#fbf4e3;border:1px solid rgba(70,50,20,.22);border-radius:999px;font:700 14px/1 "Gaegu",cursive;box-shadow:0 2px 5px -2px rgba(30,15,0,.45)}
-.pico svg{display:block;width:15px;height:15px}
-.pico.love{padding:2px 6px 2px 3px}
-.pico.dry{animation:bob 1.8s ease-in-out infinite}
-.pico.more{padding:2px 5px}
-@media(prefers-color-scheme:dark){.pico{background:#e9e2cf}}
-.badge-ico{display:flex;align-items:center;gap:2px;height:30px;color:var(--on);background:#fbf4e3;border:1px solid rgba(70,50,20,.2);border-radius:999px;padding:2px 6px;font:700 17px "Gaegu",cursive;box-shadow:var(--lift-s)}
-.badge-ico svg{width:22px;height:22px}
-.badge-ico.dry{animation:bob 1.8s ease-in-out infinite}
-.love-btn{grid-row:4;display:inline-flex;text-decoration:none;align-items:center;gap:6px;margin-top:10px;font:700 19px "Gaegu",cursive;color:var(--on);background:var(--pink) var(--sheen);border:1px solid rgba(90,40,30,.25);border-radius:999px;padding:2px 14px 2px 8px;min-height:40px;box-shadow:0 2px 0 rgba(90,40,30,.2),0 8px 16px -10px rgba(30,10,5,.7);cursor:pointer;transition:transform .15s}
-.love-btn .mini-ico{width:24px;height:24px}
-.love-btn:hover:not(:disabled){transform:translateY(-2px) rotate(-2deg)}
-.love-btn:hover:not(:disabled) .mini-ico{animation:beat .6s ease-in-out infinite}
-.love-btn:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 0 rgba(90,40,30,.2)}
-.love-btn:focus-visible{outline:2.5px dashed var(--ink);outline-offset:3px}
-.love-btn.sent{background:#fbf4e3;box-shadow:none;cursor:default}
-.love-btn.ghost{background:var(--mint) var(--sheen);padding-left:14px}
-@keyframes beat{50%{transform:scale(1.25)}}
-.heart-fly{position:absolute;top:44%;z-index:3;width:26px;height:26px;margin-left:-13px;pointer-events:none;opacity:0;animation:heartUp 1.2s ease-out var(--d) forwards}
-@keyframes heartUp{0%{opacity:1;transform:translateY(0) scale(.4) rotate(var(--r))}100%{opacity:0;transform:translateY(-150px) scale(1.2) rotate(calc(var(--r) * -1))}}
-.note{margin:26px auto 0;font-size:16px;text-align:center}
-
-.foot{display:grid;justify-items:center;font-size:15px;text-align:center}
-
-/* login, notices */
-.login{max-width:460px;margin:clamp(10px,5vw,70px) auto;display:grid;gap:12px}
-.login .lead{margin:0 0 4px}
-.login label{display:grid;gap:4px}
-.tabs{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--line2);border-radius:12px;overflow:hidden;background:color-mix(in srgb,var(--paper-solid) 60%,transparent)}
-.tabs button{font:700 22px "Gaegu",cursive;color:var(--ink);background:transparent;border:0;padding:8px;min-height:44px;cursor:pointer}
-.tabs button+button{border-left:1.5px solid var(--line2)}
-.tabs button.on{background:var(--sun) var(--sheen);color:var(--on)}
-.tabs button:focus-visible{outline:2.5px dashed var(--ink);outline-offset:-5px}
-.hint{color:var(--soft);font-size:15px;margin-top:-6px}
-.center{text-align:center;margin:0}
-.msg{background:var(--mint);color:var(--on);border:1px solid rgba(50,80,30,.25);border-radius:10px;padding:8px 12px;font-size:17px}
-.msg.err{background:var(--pink);border-color:rgba(90,40,30,.25)}
-.msg.small{font-size:15px;padding:2px 10px;margin-top:6px;width:fit-content}
-.notice{max-width:620px;margin:clamp(10px,5vw,70px) auto}
-.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
-.rename{margin:20px 0 0}
-.rename-link{margin-top:14px;color:var(--soft)}
-.pair{display:flex;flex-wrap:wrap;gap:10px}
-.btn.quiet{background:var(--paper-solid) var(--sheen);color:var(--ink);border-color:var(--line2)}
-.btn.sky{background:var(--sky) var(--sheen)}
-.btn.danger{background:#e48a7c var(--sheen)}
-.btn.tiny{font-size:17px;min-height:40px;padding:2px 12px;box-shadow:0 2px 0 rgba(70,40,20,.2),0 6px 12px -8px rgba(30,15,5,.7)}
-select{font:inherit;font-size:18px;color:var(--ink);background:color-mix(in srgb,var(--paper-solid) 80%,transparent);border:1.5px solid var(--line2);border-radius:10px;padding:9px 10px;width:100%;min-height:48px}
-code{font-family:ui-monospace,Consolas,monospace;font-size:14px;background:rgba(127,127,127,.15);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
-
-/* garden keeper */
-.admin{max-width:1180px;margin:0 auto;display:grid;gap:22px}
-.admin-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px}
-.admin-head .lead{margin-top:6px}
-.mini.three{grid-template-columns:repeat(3,minmax(84px,1fr));margin:0}
-.admin-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:22px;align-items:start}
-.h3.first{margin-top:0}
-.fields.tight{margin:10px 0 6px}
-.switch{display:flex;align-items:center;gap:12px;cursor:pointer;position:relative;margin:6px 0 10px}
-.switch input{position:absolute;opacity:0;width:56px;height:32px;margin:0;cursor:pointer}
-.track{flex:none;width:56px;height:32px;border:1.5px solid var(--line2);border-radius:999px;background:color-mix(in srgb,var(--paper-solid) 70%,transparent);box-shadow:inset 0 2px 4px rgba(30,20,5,.15);position:relative;transition:background .2s}
-.track::after{content:"";position:absolute;top:4px;left:4px;width:21px;height:21px;border-radius:50%;background:var(--soft);box-shadow:0 2px 4px rgba(30,20,5,.3);transition:transform .2s}
-.switch input:checked+.track{background:var(--mint)}
-.switch input:checked+.track::after{transform:translateX(23px);background:#fdf8ec}
-.switch input:focus-visible+.track{outline:2.5px dashed var(--ink);outline-offset:3px}
-.people-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:12px}
-.search{display:grid;gap:2px;font-size:16px;min-width:min(260px,100%)}
-.people{list-style:none;margin:0;padding:0;display:grid;gap:12px}
-.person{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:6px 14px;align-items:center;border:1.5px solid var(--line);border-radius:var(--hand);padding:10px 14px;background:color-mix(in srgb,var(--paper-solid) 50%,transparent)}
-.person.paused{border-style:dashed;opacity:.8}
-.mini-art{width:64px;aspect-ratio:200/172;background:radial-gradient(ellipse at 50% 30%,#7a5636,#4a3020);border-radius:10px;color:#2f2a20}
-.mini-art svg{display:block;width:100%;height:100%}
-.pname{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.pname b{font:700 24px/1.1 "Gaegu",cursive}
-.badge{font-size:14px;border:1px solid var(--line2);border-radius:999px;padding:0 8px;background:var(--paper-solid)}
-.badge.keeper{background:var(--lav);color:var(--on)}
-.badge.off{background:var(--sky);color:var(--on)}
-.pactions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
-.confirm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:16px}
-.pedit{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end;border-top:1.5px dashed var(--line2);padding-top:12px;margin-top:4px}
-.pedit label{display:grid;gap:2px;font-size:16px}
-.foot-note{margin-top:18px}
-
-/* credits */
-.credits{max-width:820px;margin:clamp(30px,8vw,120px) auto 0}
-.credits h2{font-size:28px;margin:28px 0 8px}
-.credits ul{margin:0;padding-left:1.2em}
-.credits li{margin:6px 0}
-.credits li span{color:var(--soft)}
-.back{margin-top:28px}
-
-/* keep the side card compact so the whole flower screen fits in the window */
-.panel-col{padding:clamp(16px,2vw,26px)}
-.panel-col h1{font-size:clamp(34px,3.4vw,46px)}
-.kept{margin:0 0 10px}
-.journey{margin:0 0 12px}
-.path{--n:46px}
-.next{margin-top:6px}
-.panel-col .btn.big{font-size:24px;min-height:46px;padding:6px 18px}
-.water-btn{margin-top:10px}
-.water-note{margin:6px 0 0}
-.water-btn+.water-note{justify-content:center}
-.world{--reserve:270px}
-.world:has(> .banner){--reserve:340px}
-@media(min-width:861px){
-  .mine{padding-block:clamp(6px,2vh,24px)}
-  .grow{align-items:center}
-  .stage{width:min(100%,460px,calc((100dvh - var(--reserve)) * 200 / 260))}
-  .dialog{min-height:64px;margin-top:12px;padding:10px 16px}
-  .panel-col{max-height:calc(100dvh - 110px);overflow:auto}
+  /* garden events: weather over the whole page (Weather.svelte) and on a flower whose keeper is here (FlowerFx.svelte) */
+  @keyframes wx-in { from { opacity: 0 } }
+  @keyframes wx-rain { from { transform: translate(0, 0) rotate(6deg) } to { transform: translate(-14vh, 125vh) rotate(6deg) } }
+  @keyframes wx-wind { 0% { transform: translate(0, 0) rotate(0) } 25% { transform: translate(30vw, calc(var(--dy) * .4 - 4vh)) rotate(200deg) } 50% { transform: translate(60vw, calc(var(--dy) * .7 + 3vh)) rotate(400deg) } 75% { transform: translate(88vw, calc(var(--dy) * .85 - 3vh)) rotate(560deg) } 100% { transform: translate(118vw, var(--dy)) rotate(720deg) } }
+  @keyframes wx-flap { to { transform: scaleX(.35) } }
+  @keyframes wx-flutter { 0% { transform: translate(0, 0) } 20% { transform: translate(24vw, -6vh) } 40% { transform: translate(46vw, 4vh) } 60% { transform: translate(70vw, -5vh) } 80% { transform: translate(92vw, 3vh) } 100% { transform: translate(118vw, var(--dy)) } }
+  @keyframes wx-buzz { to { transform: translateY(-2px) rotate(4deg) } }
+  @keyframes wx-snow { 0% { transform: translate(0, 0) } 25% { transform: translate(3vw, 28vh) } 50% { transform: translate(-2vw, 56vh) } 75% { transform: translate(4vw, 84vh) } 100% { transform: translate(0, 118vh) } }
+  @keyframes wx-pile { from { transform: translateY(100%) } to { transform: translateY(0) } }
+  @keyframes wx-arc { from { opacity: 0; clip-path: inset(0 100% 0 0) } to { opacity: 1; clip-path: inset(0 0 0 0) } }
+  @keyframes fx-orbit { from { transform: rotate(var(--a)) translateX(30cqw) rotate(0) } to { transform: rotate(calc(var(--a) + 360deg)) translateX(30cqw) rotate(-720deg) } }
+  @keyframes fx-circle { 0%, 100% { transform: translate(-28cqw, 0) } 25% { transform: translate(0, -12cqw) } 50% { transform: translate(28cqw, 0) } 75% { transform: translate(0, 10cqw) } }
+  @keyframes fx-twinkle { 0%, 100% { transform: scale(.3) rotate(0); opacity: .2 } 50% { transform: scale(1) rotate(45deg); opacity: 1 } }
+  @keyframes fx-glow { 50% { opacity: .6; transform: scale(1.06) } }
+  @keyframes fx-flake { 0% { transform: translate(0, 0); opacity: 0 } 10% { opacity: 1 } 50% { transform: translate(3cqw, 40cqh) } 90% { opacity: 1 } 100% { transform: translate(-2cqw, 74cqh); opacity: 0 } }
+  @keyframes fx-aurora { to { transform: skewX(10deg) scale(1.06); filter: blur(4px) hue-rotate(40deg) } }
 }
 
-/* living backdrop: clouds drift, the near bushes bend in the breeze, and light moves through the painting:
-   sunbeams, dust, petals, butterflies and birds by day; twinkling stars, fireflies and shooting stars by night */
-.scene g[style]{transform-box:fill-box}
-.scene .mote{animation:lvMote var(--d) ease-in-out var(--o) infinite}
-.scene .fly{animation:lvFly var(--d) ease-in-out var(--o) infinite}
-.scene .flap{transform-origin:50% 50%;animation:lvFlap var(--d) ease-in-out var(--o) infinite alternate}
-.scene .bird{animation:lvBird var(--d) linear var(--o) infinite}
-.scene .wingbeat{transform-origin:50% 100%;animation:lvBeat var(--d) ease-in-out infinite alternate}
-.scene .twinkle{transform-origin:50% 50%;animation:lvTwinkle var(--d) ease-in-out var(--o) infinite}
-.scene .firefly{animation:lvFirefly var(--d) ease-in-out var(--o) infinite}
-.scene .ray{animation:lvRay var(--d) ease-in-out var(--o) infinite}
-.scene .petal{animation:lvPetal var(--d) linear var(--o) infinite}
-.scene .shoot{opacity:0;animation:lvShoot var(--d) linear var(--o) infinite}
-@keyframes lvClouds{from{transform:translateX(-4%)}to{transform:translateX(4%)}}
-@keyframes lvBreeze{0%,100%{transform:skewX(-.6deg)}50%{transform:skewX(.7deg)}}
-@keyframes lvMote{0%,100%{transform:translate(0,0);opacity:.15}30%{opacity:.9}50%{transform:translate(26px,-34px);opacity:.6}80%{opacity:.85}}
-@keyframes lvFly{0%,100%{transform:translate(0,0)}25%{transform:translate(120px,-60px)}50%{transform:translate(230px,-10px)}75%{transform:translate(100px,40px)}}
-@keyframes lvFlap{to{transform:scaleX(.3)}}
-@keyframes lvBird{from{transform:translateX(-120px)}to{transform:translateX(1750px)}}
-@keyframes lvBeat{to{transform:scaleY(-.5)}}
-@keyframes lvTwinkle{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.25;transform:scale(.6)}}
-@keyframes lvFirefly{0%,100%{transform:translate(0,0);opacity:1}25%{transform:translate(18px,-14px);opacity:.25}50%{transform:translate(34px,4px);opacity:1}75%{transform:translate(12px,16px);opacity:.45}}
-@keyframes lvRay{0%,100%{opacity:.55}50%{opacity:1}}
-@keyframes lvPetal{0%{transform:translate(0,0) rotate(0);opacity:0}8%{opacity:.95}50%{transform:translate(420px,120px) rotate(300deg)}92%{opacity:.9}100%{transform:translate(860px,190px) rotate(640deg);opacity:0}}
-/* a garden event's own sky (eventSVG in scene.js): Starfall's meteor shower */
-.scene .aur{animation:lvAur var(--d) ease-in-out var(--o) infinite alternate}
-@keyframes lvAur{from{opacity:.25;transform:translateX(-30px)}to{opacity:1;transform:translateX(30px)}}
-/* under rain or snow the sunlit dust, petals and butterflies stay away */
-.scene.overcast .mote,.scene.overcast .petal,.scene.overcast .fly{display:none}
-.scene .meteor{opacity:0;animation:lvMeteor var(--d) ease-in var(--o) infinite}
-@keyframes lvMeteor{0%{opacity:0;transform:translate(0,0)}3%{opacity:1}16%{opacity:.9}24%{opacity:0;transform:translate(-380px,170px)}100%{opacity:0;transform:translate(-380px,170px)}}
-@keyframes lvShoot{0%{opacity:0;transform:translate(0,0)}2%{opacity:1}10%{opacity:0;transform:translate(-260px,90px)}100%{opacity:0;transform:translate(-260px,90px)}}
+/* ---- base ---- */
+@layer base {
+  :root {
+    color-scheme: light dark;
+    /* a soft light from above, laid over a fill colour */
+    --sheen: linear-gradient(rgba(255, 255, 255, .3), rgba(255, 255, 255, 0) 62%);
+    /* fine speckle grain and a soft paper mottle, both made by the browser from noise */
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .16 0 0 0 0 .12 0 0 0 0 .07 1.7 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --mottle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .02' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .42 0 0 0 0 .22 0 0 .5 0 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .85 0 0 0 0 .95 0 0 0 0 .9 1.7 0 0 0 -.66'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      --mottle: linear-gradient(transparent, transparent);
+    }
+  }
+  /* smooth mode: the frosted glass blurs whatever moves behind it again on every frame, the costliest thing a phone's
+     GPU does here; a slightly thicker tint keeps the same look without it (the blur itself is dropped with lite:) */
+  :root.lite {
+    --color-glass: light-dark(rgba(255, 251, 240, .8), rgba(12, 24, 30, .7));
+    --color-paper: light-dark(rgba(253, 247, 233, .95), rgba(15, 30, 37, .92));
+    --color-calm: light-dark(rgba(252, 248, 237, .95), rgba(13, 25, 31, .92));
+  }
 
-/* garden events: weather over the whole page, behind the cards */
-.wx{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-.wx-tint{position:absolute;inset:0;animation:wxIn 2.5s ease-out both}
-.wx-rain .wx-tint{background:linear-gradient(rgba(40,62,80,.38),rgba(40,62,80,.12))}
-.wx-wind .wx-tint{background:linear-gradient(rgba(240,190,170,.2),transparent 70%)}
-.wx-flutter .wx-tint{background:radial-gradient(circle at 50% 30%,rgba(255,236,170,.24),transparent 70%)}
-@keyframes wxIn{from{opacity:0}}
-.wx i{position:absolute;display:block}
-.wx-rain i{top:-15%!important;width:2px;height:calc(28px * var(--s));border-radius:2px;background:linear-gradient(transparent,rgba(214,234,250,.9));animation:wxRain var(--d) linear var(--o) infinite}
-@keyframes wxRain{from{transform:translate(0,0) rotate(6deg)}to{transform:translate(-14vh,125vh) rotate(6deg)}}
-.wx-wind i{left:-8%!important;width:calc(14px * var(--s));height:calc(18px * var(--s));background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.6),transparent 60%),var(--pink);border-radius:0 100% 0 100%;box-shadow:inset -2px -2px 3px rgba(80,30,20,.25);animation:wxWind var(--d) linear var(--o) infinite}
-.wx-wind i:nth-child(3n){background-color:var(--sun)}
-.wx-wind i:nth-child(4n){background-color:#fbf3e4}
-@keyframes wxWind{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(30vw,calc(var(--dy) * .4 - 4vh)) rotate(200deg)}50%{transform:translate(60vw,calc(var(--dy) * .7 + 3vh)) rotate(400deg)}75%{transform:translate(88vw,calc(var(--dy) * .85 - 3vh)) rotate(560deg)}100%{transform:translate(118vw,var(--dy)) rotate(720deg)}}
-.wx-flutter i{left:-8%!important;width:calc(40px * var(--s));height:calc(40px * var(--s));color:rgba(70,45,30,.55);animation:wxFlutter var(--d) linear var(--o) infinite}
-.wx-flutter i svg{display:block;width:100%;height:100%;animation:wxFlap .3s ease-in-out infinite alternate}
-@keyframes wxFlap{to{transform:scaleX(.35)}}
-@keyframes wxFlutter{0%{transform:translate(0,0)}20%{transform:translate(24vw,-6vh)}40%{transform:translate(46vw,4vh)}60%{transform:translate(70vw,-5vh)}80%{transform:translate(92vw,3vh)}100%{transform:translate(118vw,var(--dy))}}
-.wx-stars i{width:calc(150px * var(--s));height:3px;border-radius:3px;background:linear-gradient(90deg,#fff6d6,transparent);opacity:0;transform-origin:0 50%;animation:wxShoot var(--d) ease-in var(--o) infinite}
-.wx-stars i::before{content:"";position:absolute;left:-4px;top:-3px;width:9px;height:9px;border-radius:50%;background:#fff6d6;box-shadow:0 0 10px 3px rgba(255,240,190,.8)}
-@keyframes wxShoot{0%{opacity:0;transform:translate(0,0) rotate(-28deg)}4%{opacity:1}22%{opacity:0;transform:translate(-30vw,16vh) rotate(-28deg)}100%{opacity:0;transform:translate(-30vw,16vh) rotate(-28deg)}}
-.wx-moon i{width:calc(5px * var(--s));height:calc(5px * var(--s));border-radius:50%;background:#eef4ff;box-shadow:0 0 8px 2px rgba(200,220,255,.7);opacity:0;animation:fxTwinkle var(--d) ease-in-out var(--o) infinite}
-.wx-bees .wx-tint{background:radial-gradient(circle at 50% 40%,rgba(255,214,110,.22),transparent 70%)}
-.wx-bees i{left:-8%!important;width:calc(30px * var(--s));height:calc(30px * var(--s));color:rgba(70,45,30,.6);animation:wxFlutter var(--d) linear var(--o) infinite}
-.wx-bees i svg{display:block;width:100%;height:100%;animation:wxBuzz .12s linear infinite alternate}
-@keyframes wxBuzz{to{transform:translateY(-2px) rotate(4deg)}}
-/* Snowfall: soft flakes that sway on the way down, and a drift building up along the bottom */
-.wx-snow .wx-tint{background:linear-gradient(rgba(190,210,232,.32),rgba(225,236,248,.14))}
-.wx-snow i{top:-8%!important;width:calc(8px * var(--s));height:calc(8px * var(--s));border-radius:50%;background:radial-gradient(circle,#fff 40%,rgba(255,255,255,.6) 70%,transparent);filter:blur(.3px);animation:wxSnow var(--d) linear var(--o) infinite}
-.wx-snow i:nth-child(3n){width:calc(4px * var(--s));height:calc(4px * var(--s));opacity:.7}
-@keyframes wxSnow{0%{transform:translate(0,0)}25%{transform:translate(3vw,28vh)}50%{transform:translate(-2vw,56vh)}75%{transform:translate(4vw,84vh)}100%{transform:translate(0,118vh)}}
-.wx-drift{position:absolute;left:-5%;right:-5%;bottom:-2vh;height:9vh;border-radius:50% 50% 0 0/100% 100% 0 0;background:linear-gradient(#fbfdff,#dde9f4);box-shadow:0 -4px 18px rgba(255,255,255,.5);opacity:.85;animation:wxPile 40s ease-out both}
-@keyframes wxPile{from{transform:translateY(100%)}to{transform:translateY(0)}}
-/* Rainbow: one big soft arc across the sky */
-.wx-rainbow .wx-tint{background:linear-gradient(rgba(255,240,215,.2),transparent 60%)}
-.wx-arc{position:absolute;left:8%;right:8%;top:6vh;aspect-ratio:2/1;border-radius:50% 50% 0 0/100% 100% 0 0;background:radial-gradient(circle at 50% 100%,transparent 56%,rgba(195,178,224,.55) 57%,rgba(169,207,220,.55) 61%,rgba(184,214,162,.55) 65%,rgba(242,208,122,.55) 69%,rgba(239,176,168,.55) 73%,transparent 74%);filter:blur(3px);animation:wxArc 3s ease-out both}
-@keyframes wxArc{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
-/* Northern lights: wide ribbons of green and violet that wave slowly */
-/* Starfall, the moon and the northern lights darken the painted sky and garden themselves (eventSky in scene.js) */
-.wx-aurora i{left:-20%!important;top:calc(var(--s) * 12vh)!important;width:140%;height:26vh;border-radius:50%;background:linear-gradient(90deg,transparent,rgba(143,224,184,.4) 30%,rgba(195,166,240,.35) 65%,transparent);filter:blur(22px);transform-origin:50% 50%;animation:wxAurora var(--d) ease-in-out var(--o) infinite alternate}
-.wx-aurora i:nth-child(odd){background:linear-gradient(90deg,transparent,rgba(195,166,240,.35) 35%,rgba(143,224,184,.4) 70%,transparent)}
-@keyframes wxAurora{from{transform:translateX(-6%) skewX(-12deg) scaleY(.8)}to{transform:translateX(6%) skewX(12deg) scaleY(1.15)}}
+  * { min-width: 0 }
+  html { scroll-behavior: smooth; scroll-padding-top: 16px }
+  /* --lawnTile is painted at start-up (see scene.js); until then the lawn is a plain colour */
+  body {
+    background: var(--color-lawn) var(--lawnTile, none);
+    color: var(--color-ink);
+    font: 18px/1.5 var(--font-body);
+    overflow-x: clip;
+  }
+  body::after { content: ""; position: fixed; inset: 0; z-index: 50; pointer-events: none; background: var(--grain); opacity: .32 }
+  h1, h2, h3, dd { font-family: var(--font-hand) }
+  h1, h2, h3 { font-weight: 700 }
+  h1 { font-size: clamp(38px, 5vw, 52px); line-height: 1.05; text-wrap: balance }
+  h2 { font-size: clamp(32px, 4vw, 42px); line-height: 1.05 }
+  button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer }
 
-/* what an event does to a flower whose keeper is here */
-.fx{position:absolute;inset:0;z-index:2;pointer-events:none;container-type:size}
-.fx.small i{width:3px;height:9px}
-.fx-wind i{position:absolute;left:50%;top:38%;width:12px;height:15px;margin:-7px;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.6),transparent 60%),var(--pink);border-radius:0 100% 0 100%;box-shadow:inset -2px -2px 3px rgba(80,30,20,.25);animation:fxOrbit 3s linear var(--o) infinite}
-.fx-wind i:nth-child(odd){background-color:var(--sun)}
-@keyframes fxOrbit{from{transform:rotate(var(--a)) translateX(30cqw) rotate(0)}to{transform:rotate(calc(var(--a) + 360deg)) translateX(30cqw) rotate(-720deg)}}
-.fx-flutter b{position:absolute;left:50%;top:30%;width:18cqw;height:18cqw;margin:-9cqw;color:rgba(70,45,30,.55);animation:fxCircle 6.4s linear var(--o) infinite}
-.fx-flutter b svg{display:block;width:100%;height:100%;animation:wxFlap .28s ease-in-out infinite alternate}
-@keyframes fxCircle{0%,100%{transform:translate(-28cqw,0)}25%{transform:translate(0,-12cqw)}50%{transform:translate(28cqw,0)}75%{transform:translate(0,10cqw)}}
-.fx-glow{position:absolute;left:8%;right:8%;top:0;height:72%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,232,150,.6),rgba(190,170,240,.26) 60%,transparent);animation:fxGlow 2.6s ease-in-out infinite}
-.fx-stars i{position:absolute;width:9cqw;height:9cqw;margin:-4.5cqw;color:rgba(110,80,20,.5);filter:drop-shadow(0 0 4px rgba(255,236,160,.9));animation:fxTwinkle 1.8s ease-in-out var(--o) infinite}
-.fx-stars i svg{display:block;width:100%;height:100%}
-@keyframes fxTwinkle{0%,100%{transform:scale(.3) rotate(0);opacity:.2}50%{transform:scale(1) rotate(45deg);opacity:1}}
-@keyframes fxGlow{50%{opacity:.6;transform:scale(1.06)}}
-.fx-snow i{position:absolute;top:0;width:2.6cqw;height:2.6cqw;border-radius:50%;background:#fff;box-shadow:0 0 4px rgba(255,255,255,.8);animation:fxFlake var(--d) linear var(--o) infinite}
-@keyframes fxFlake{0%{transform:translate(0,0);opacity:0}10%{opacity:1}50%{transform:translate(3cqw,40cqh)}90%{opacity:1}100%{transform:translate(-2cqw,74cqh);opacity:0}}
-.fx-arc{position:absolute;left:14%;right:14%;top:4%;aspect-ratio:2/1;border-radius:50% 50% 0 0/100% 100% 0 0;background:radial-gradient(circle at 50% 100%,transparent 54%,rgba(195,178,224,.7) 55%,rgba(169,207,220,.7) 61%,rgba(184,214,162,.7) 67%,rgba(242,208,122,.7) 73%,rgba(239,176,168,.7) 79%,transparent 80%);animation:fxGlow 3s ease-in-out infinite}
-.fx-aurora{position:absolute;left:4%;right:4%;top:2%;height:60%;border-radius:50%;background:radial-gradient(closest-side,rgba(143,224,184,.45),rgba(195,166,240,.28) 60%,transparent);filter:blur(4px);animation:fxAurora 4s ease-in-out infinite alternate}
-@keyframes fxAurora{to{transform:skewX(10deg) scale(1.06);filter:blur(4px) hue-rotate(40deg)}}
-.float.gold{color:#fff3c8;text-shadow:0 1px 2px rgba(80,50,0,.6),0 0 14px rgba(255,200,80,.9);font-size:26px;white-space:nowrap;top:20%}
-.chips li.boost b{color:color-mix(in srgb,var(--sun) 80%,var(--ink))}
-.here-dot{display:inline-block;width:10px;height:10px;margin:0 5px 2px 0;border-radius:50%;background:#79c98a;box-shadow:0 0 0 1.5px rgba(30,70,40,.4);vertical-align:middle;animation:herePulse 2s ease-in-out infinite}
-@keyframes herePulse{50%{box-shadow:0 0 0 1.5px rgba(30,70,40,.4),0 0 0 5px rgba(121,201,138,.35)}}
+  /* text fields and selects; checkboxes, radios and sliders keep their own look */
+  input:where(:not([type=checkbox], [type=radio], [type=range])), select {
+    font-size: 18px;
+    color: var(--color-ink);
+    background: color-mix(in srgb, var(--color-paper-solid) 80%, transparent);
+    border: 1.5px solid var(--color-line2);
+    border-radius: 10px 14px 9px 13px;
+    padding: 9px 12px;
+    width: 100%;
+  }
+  input:where(:not([type=checkbox], [type=radio], [type=range])) { box-shadow: inset 0 2px 4px rgba(30, 20, 5, .1) }
+  select { border-radius: 10px; padding: 9px 10px; min-height: 48px }
+  input:focus-visible, select:focus-visible { outline: 2.5px dashed var(--color-ink); outline-offset: 2px }
+  code { font-family: var(--font-mono); font-size: 14px; background: rgba(127, 127, 127, .15); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere }
 
-.ev-ico{display:inline-block;flex:none;width:26px;height:26px}
-.ev-ico svg,.ev-buttons .mini-ico svg{display:block;width:100%;height:100%}
-.ev-ico.dim{opacity:.75}
-.ev-card{position:absolute;right:0;top:calc(100% + 12px);z-index:20;width:min(340px,86vw);padding:14px 16px;font-size:16px;text-align:left;animation:popIn .28s cubic-bezier(.2,.8,.3,1)}
-.ev-title{display:flex;align-items:center;gap:8px;font:700 22px "Gaegu",cursive;margin-bottom:4px}
-.ev-card .sub{margin-top:6px}
-.ev-buttons{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
-.ev-buttons .mini-ico{width:22px;height:22px;vertical-align:-5px}
-
-@media(max-width:860px){
-  .admin-grid{grid-template-columns:minmax(0,1fr)}
-  .person{grid-template-columns:56px minmax(0,1fr)}
-  .mini-art{width:56px}
-  .pactions{grid-column:1/-1;justify-content:flex-start}
-  .pedit{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  .pedit label:first-child{grid-column:1/-1}
-}
-@media(max-width:860px){
-  .grow{grid-template-columns:minmax(0,1fr)}
-  .stage{width:min(100%,440px,calc(52vh * 200 / 260))}
-}
-@media(max-width:520px){
-  .mini{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .path{--n:42px}
-  .node{padding:6px}
-  .path li small{font-size:12px}
-}
-@media(prefers-color-scheme:dark){
-  .path li.now .node{background:radial-gradient(closest-side,#1d3238 76%,transparent 78%),conic-gradient(var(--sun) calc(var(--p) * 1turn),rgba(127,127,127,.28) 0);color:var(--ink)}
-  .path li.now.paused .node{background:radial-gradient(closest-side,#25343a 76%,transparent 78%),conic-gradient(#7d9298 calc(var(--p) * 1turn),rgba(127,127,127,.28) 0)}
-  .badge-ico,.love-btn.sent{background:#e9e2cf}
-  .kind input:checked+.card{background:color-mix(in srgb,var(--sun) 16%,var(--paper-solid))}
-}
-@media(prefers-reduced-motion:reduce){
-  html{scroll-behavior:auto}
-  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
-  .float,.bit,.heart-fly,.wx i,.fx i,.fx b{display:none}
-  .wx-drift,.wx-arc,.fx-arc,.fx-aurora{animation:none}
-  .scene .meteor{display:none}
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto }
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important }
+  }
 }
 
-/* weather traits: a little collection next to the flower's name, badges on flowers in the field */
-.traits{display:flex;gap:6px;list-style:none;margin:0 0 0 auto;padding:0}
-.trait{position:relative;display:grid;place-items:center;width:34px;height:34px;padding:4px;border:1.5px dashed var(--line2);border-radius:50%;color:var(--soft);font:700 18px "Gaegu",cursive;transition:transform .15s}
-.trait svg{display:block;width:100%;height:100%}
-.trait.got{border:1.5px solid var(--line2);background:var(--paper-solid) var(--sheen);color:var(--ink);box-shadow:var(--lift-s);animation:traitIn .5s ease-out}
-.trait.got:hover{transform:translateY(-3px) rotate(-8deg)}
-.trait.live{border:1.5px solid rgba(150,100,20,.45);background:color-mix(in srgb,var(--sun) 45%,var(--paper-solid));color:var(--ink);box-shadow:0 0 12px color-mix(in srgb,var(--sun) 60%,transparent);animation:traitWait 1.6s ease-in-out infinite}
-.trait.prism{background:conic-gradient(from 0deg,#efb0a8,#f2d07a,#b8d6a2,#a9cfdc,#c3b2e0,#efb0a8);color:var(--on)}
-@keyframes traitIn{0%{transform:scale(.3) rotate(-30deg)}70%{transform:scale(1.2)}}
-@keyframes traitWait{50%{transform:scale(1.12)}}
-.ev-trait{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:15px}
-.ev-trait svg{flex:none;width:24px;height:24px}
-@media(max-width:520px){.traits{gap:4px}.trait{width:28px;height:28px;padding:3px}}
+/* ---- shared pieces ---- */
+@layer components {
+  /* paper surfaces */
+  .card-paper {
+    background: var(--mottle), var(--color-paper);
+    border: 1.5px solid var(--color-line);
+    border-radius: var(--radius-paper);
+    padding: clamp(18px, 3vw, 30px);
+    box-shadow: var(--shadow-lift);
+    backdrop-filter: blur(6px);
+  }
+  .paper {
+    background: var(--color-paper);
+    border: 1.5px solid var(--color-line);
+    border-radius: var(--radius-hand);
+    padding: 8px 18px;
+    width: fit-content;
+    max-width: 100%;
+    box-shadow: var(--shadow-lift-s);
+  }
 
-/* arrows beside the pot: step through everyone's flowers */
-.nav-arrow{position:absolute;top:48%;z-index:4;display:grid;place-items:center;width:46px;height:46px;padding:10px;border:1.5px solid var(--line2);border-radius:50%;background:var(--paper-solid);color:var(--ink);box-shadow:var(--lift-s);cursor:pointer;transition:transform .15s,background .15s}
-.nav-arrow svg{display:block;width:100%;height:100%}
-.nav-arrow.left{left:-14px}
-.nav-arrow.right{right:-14px}
-.nav-arrow:hover{background:var(--sun);color:var(--on)}
-.nav-arrow.left:hover{transform:translateX(-3px) scale(1.08)}
-.nav-arrow.right:hover{transform:translateX(3px) scale(1.08)}
-.nav-arrow:active{transform:scale(.94)}
-.nav-arrow:focus-visible{outline:2.5px dashed var(--ink);outline-offset:3px}
-.nav-count{position:absolute;top:calc(48% + 52px);right:-14px;z-index:4;width:46px;text-align:center;font:700 16px "Gaegu",cursive;color:var(--ink);text-shadow:0 1px 3px rgba(0,0,0,.5);pointer-events:none}
-@media(max-width:520px){.nav-arrow{width:40px;height:40px;padding:9px}.nav-arrow.left{left:-4px}.nav-arrow.right{right:-4px}.nav-count{right:-4px;width:40px}}
+  /* the header's round glass buttons */
+  .tool {
+    @apply glass inline-flex h-[42px] min-w-[42px] items-center justify-center gap-1.5 rounded-full px-3 text-base text-ink no-underline
+      transition-[background-color,transform] duration-300 ease-calm hover:-translate-y-px hover:bg-glass-solid
+      focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ink focus-visible:outline-dashed max-sm:h-10 max-sm:min-w-10;
+  }
+  .pop {
+    @apply absolute right-0 top-[calc(100%+12px)] z-40 origin-[90%_0] animate-pop-in rounded-[22px] border border-glass-line bg-glass-solid shadow-pop
+      backdrop-blur-[22px] backdrop-saturate-[1.3]
+      max-lg:max-h-[calc(100dvh-90px)] max-lg:overflow-y-auto max-lg:overscroll-contain;
+  }
+  .lite :is(.card-paper, .glass, .tool, .pop) { backdrop-filter: none }
 
-/* visiting a friend's flower */
-.visiting .pot{cursor:pointer}
-.visiting .pot.wobble .pot-art{animation:wobble .7s ease-out}
-@keyframes wobble{20%{transform:rotate(-7deg)}40%{transform:rotate(6deg)}60%{transform:rotate(-4deg)}80%{transform:rotate(2deg)}}
-.visiting .kept b{color:var(--ink)}
-.visit-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}
-.big-love{margin:0;font-size:22px;min-height:46px;padding:4px 18px 4px 10px}
-.big-love .mini-ico{width:28px;height:28px}
-.visit-note{margin-top:8px;font-size:14px}
+  /* buttons: painted tiles of colour, lit from above */
+  .btn {
+    font-family: var(--font-hand);
+    font-size: 22px;
+    font-weight: 700;
+    line-height: normal;
+    color: var(--color-on);
+    background: var(--color-pink) var(--sheen);
+    border: 1px solid rgba(70, 40, 20, .22);
+    border-radius: var(--radius-hand);
+    padding: 8px 22px;
+    min-height: 48px;
+    box-shadow: 0 2px 0 rgba(70, 40, 20, .2), 0 10px 20px -12px rgba(30, 15, 5, .7);
+    touch-action: manipulation;
+    transition: transform .12s, box-shadow .12s, filter .12s;
+  }
+  a.btn { display: inline-block; text-decoration: none; line-height: inherit }
+  .btn:hover:not(:disabled) { filter: brightness(1.05); transform: translateY(-2px); box-shadow: 0 3px 0 rgba(70, 40, 20, .2), 0 14px 24px -12px rgba(30, 15, 5, .75) }
+  .btn:active { transform: translateY(1px); box-shadow: 0 1px 0 rgba(70, 40, 20, .2), 0 4px 10px -8px rgba(30, 15, 5, .7) }
+  .btn:focus-visible { outline: 2.5px dashed var(--color-ink); outline-offset: 3px }
+  .btn:disabled { background: var(--color-paper); color: var(--color-soft); box-shadow: none; cursor: default; transform: none; border: 1.5px dashed var(--color-line2) }
+  .btn-big { display: block; width: 100%; font-size: 28px; padding: 10px 22px }
+  .btn-small { font-size: 18px; min-height: 44px; padding: 4px 14px }
+  .btn-tiny { font-size: 17px; min-height: 40px; padding: 2px 12px; box-shadow: 0 2px 0 rgba(70, 40, 20, .2), 0 6px 12px -8px rgba(30, 15, 5, .7) }
+  .btn-quiet { background-color: var(--color-paper-solid); color: var(--color-ink); border-color: var(--color-line2) }
+  .btn-sky { background-color: var(--color-sky) }
+  .btn-sun { background-color: var(--color-sun) }
+  .btn-danger { background-color: var(--color-danger) }
 
-/* tighter side card so it fits without scrolling */
-.panel-col h1{font-size:clamp(32px,3vw,40px)}
-.path{--n:42px}
-.journey{margin:0 0 8px}
-.chips{margin-top:10px;padding:6px 0}
-.shop-head{margin:10px 0 4px}
-.item{padding:4px 10px}
-.water-note{margin-top:4px}
+  /* a short note after an action: green when it worked, pink when it didn't */
+  .msg { background: var(--color-mint); color: var(--color-on); border: 1px solid rgba(50, 80, 30, .25); border-radius: 10px; padding: 8px 12px; font-size: 17px }
+  .msg-err { background: var(--color-pink); border-color: rgba(90, 40, 30, .25) }
+  .msg-small { font-size: 15px; padding: 2px 10px; margin-top: 6px; width: fit-content }
 
-/* herbarium & seeds: happy taps, pressing, the herbarium album and the seed shop */
-.float.dim{font-size:24px;opacity:.75;text-shadow:0 1px 2px rgba(40,25,5,.5)}
-.joy-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:10px}
-.joy-row .tank-ico{width:30px;height:30px}
-.joy-bar{position:relative;height:14px;border:1.5px solid var(--line2);border-radius:8px;background:color-mix(in srgb,var(--paper-solid) 70%,transparent);box-shadow:inset 0 2px 4px rgba(30,20,5,.15);overflow:hidden}
-.joy-bar>i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--sun),#ffe27a);transition:width .4s}
-.joy-bar.empty{border-style:dashed}
-.joy-note{font-size:14px;margin-top:2px}
-.press{margin-top:12px;padding:10px 12px;border:1.5px dashed color-mix(in srgb,var(--sun) 70%,var(--line2));border-radius:var(--hand);background:color-mix(in srgb,var(--sun) 14%,transparent)}
-.press-btn{width:100%;background:var(--sun) var(--sheen);display:flex;align-items:center;justify-content:center;gap:6px}
-.press-btn .btn-ico{margin:0}
-.press-btn .mini-ico{width:22px;height:22px}
-.press-ask{margin:0 0 4px}
-.press .pair{margin-top:8px}
-.legacy{margin-top:12px;border-top:1.5px dashed var(--line);padding-top:6px}
-.legacy summary{display:flex;align-items:center;gap:6px;cursor:pointer;font:700 22px "Gaegu",cursive;list-style:none;padding:4px 0}
-.legacy summary::-webkit-details-marker{display:none}
-.legacy summary::after{content:"▸";margin-left:4px;color:var(--soft);transition:transform .2s}
-.legacy[open] summary::after{transform:rotate(90deg)}
-.legacy summary small{margin-left:auto;display:inline-flex;align-items:center;gap:3px;font:15px "Patrick Hand",cursive;color:var(--soft)}
-.legacy summary small .mini-ico{width:16px;height:16px}
-.legacy summary:focus-visible{outline:2.5px dashed var(--ink);outline-offset:3px;border-radius:6px}
-.seed-purse{display:flex;align-items:center;gap:6px;margin:6px 0 0;font-size:17px}
-.seed-purse b{font:700 24px/1 "Gaegu",cursive}
-.herb-head,.seed-shop{margin-top:10px}
-.herb-head small{font:15px "Patrick Hand",cursive;color:var(--soft);margin-left:6px}
-.album{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px}
-.pressed{position:relative;display:grid;justify-items:center;text-align:center;padding:8px 6px 8px;background:#f6ecd4;color:#2f2a20;border:1px solid rgba(120,90,50,.35);border-radius:3px;box-shadow:0 6px 12px -8px rgba(40,25,5,.6);transform:rotate(var(--tilt,0deg));transition:transform .2s}
-.pressed::before{content:"";position:absolute;top:-7px;left:50%;width:38px;height:13px;margin-left:-19px;background:rgba(240,220,170,.75);border:1px solid rgba(150,120,60,.25);transform:rotate(-3deg)}
-.pressed:hover{transform:rotate(0) translateY(-3px)}
-.pressed-art{display:block;width:100%;aspect-ratio:200/172;filter:sepia(.35) saturate(.8) contrast(.95)}
-.pressed-art svg{display:block;width:100%;height:100%}
-.pressed b{font:700 18px/1.1 "Gaegu",cursive;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pressed small{font-size:13px;color:#6c6553;line-height:1.2}
-.pressed-traits{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-top:3px}
-.pressed-traits i{display:block;width:16px;height:16px}
-.pressed-traits svg{display:block;width:100%;height:100%}
-.seed-shop .item:nth-child(1) .item-ico{background:var(--mint) var(--sheen)}
-.seed-shop .item:nth-child(2) .item-ico{background:var(--sun) var(--sheen)}
-.seed-shop .item:nth-child(3) .item-ico{background:var(--sky) var(--sheen)}
-.seed-shop .item:nth-child(4) .item-ico{background:var(--lav) var(--sheen)}
-.seed-shop .item:nth-child(5) .item-ico{background:var(--pink) var(--sheen)}
-.seed-shop .item:nth-child(6) .item-ico{background:var(--coral) var(--sheen)}
-.seed-shop .kind-item .item-ico{background:color-mix(in srgb,var(--petal) 60%,var(--paper-solid)) var(--sheen)}
-.seed-shop .item small em{font-style:normal;color:var(--ink)}
-.kind.locked{padding:0;font:inherit;color:inherit;text-align:center;background:none;border:0;cursor:pointer}
-.kind.locked .card{position:relative;border-style:dashed}
-.kind.locked:not(.ready){cursor:default}
-.kind.locked:not(.ready) svg{filter:grayscale(.8) opacity(.55)}
-.kind.locked .price{margin-top:4px}
-.kind.locked .card .price svg{width:16px;height:16px}
-.kind.locked.ready .price{background:var(--mint) var(--sheen);color:var(--on);animation:wiggle 2.2s ease-in-out infinite}
-.kind.locked.ready:hover .card{transform:translateY(-3px);box-shadow:var(--lift-s)}
-.kind.locked:focus-visible{outline:2.5px dashed var(--ink);outline-offset:3px;border-radius:12px}
-.pressed-note{display:flex;align-items:center;gap:12px;margin-bottom:14px;padding:10px 14px;border:1.5px solid color-mix(in srgb,var(--sun) 60%,var(--line));border-radius:var(--hand);background:color-mix(in srgb,var(--sun) 18%,var(--paper-solid))}
-.pressed-note p{margin:0}
-.pressed-note small{color:var(--soft)}
-.pressed-note-ico{flex:none;width:40px;height:40px}
-.pressed-note-ico svg{display:block;width:100%;height:100%}
-.heir{border:0;padding:0;margin:20px 0 0}
-.heir legend{font:700 22px "Gaegu",cursive;margin-bottom:6px;padding:0}
-.heir-picks{display:flex;flex-wrap:wrap;gap:8px}
-.heir-pick{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border:1.5px dashed var(--line2);border-radius:var(--hand);cursor:pointer;background:color-mix(in srgb,var(--paper-solid) 60%,transparent)}
-.heir-pick.on{border-style:solid;background:color-mix(in srgb,var(--lav) 35%,var(--paper-solid));box-shadow:var(--lift-s)}
-.heir-pick input{accent-color:#8a6cc4}
-.heir-pick small{color:var(--soft);font-size:14px}
-.heir-pick>span:last-child{display:flex;flex-direction:column;line-height:1.2;min-width:12ch}
-.heir-pick .mini-ico{width:26px;height:26px}
-.heir-pick:has(input:disabled){opacity:.55;cursor:default}
-.herb-card{margin-top:16px}
+  /* a sliding on/off switch: put .toggle on the track after a .peer checkbox (or inside a group with aria-checked) */
+  .toggle {
+    @apply relative h-8 w-14 flex-none rounded-full border-[1.5px] border-line2 bg-paper-solid/70 shadow-sunk transition-colors duration-200
+      after:absolute after:top-1 after:left-1 after:size-[21px] after:rounded-full after:bg-soft after:shadow-[0_2px_4px_rgba(30,20,5,.3)] after:transition-transform after:duration-200 after:content-['']
+      peer-checked:bg-mint peer-checked:after:translate-x-[23px] peer-checked:after:bg-cream
+      peer-focus-visible:outline-[2.5px] peer-focus-visible:outline-offset-3 peer-focus-visible:outline-ink peer-focus-visible:outline-dashed;
+  }
 
-/* the calm side card: one focal point (the growth ring), lots of air, the rest a tab away */
-.panel-col.calm{--ring-in:light-dark(#fbf6ea,#14262d);--quiet:light-dark(rgba(47,42,32,.05),rgba(236,239,228,.05));
-  background:light-dark(rgba(252,248,237,.86),rgba(13,25,31,.74));border:1px solid var(--glass-line);border-radius:30px;padding:26px 28px 24px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--soft) 40%,transparent) transparent;box-shadow:var(--glass-lift),0 30px 60px -30px rgba(10,16,10,.55);
-  -webkit-backdrop-filter:blur(20px) saturate(1.25);backdrop-filter:blur(20px) saturate(1.25)}
-.calm .sub{font-size:15px}
-.cp-head{margin-bottom:18px}
-.cp-kind{font-size:15px;color:var(--soft);letter-spacing:.2px}
-.cp-kind em{font-style:normal;color:var(--ink)}
-.cp-title{display:flex;align-items:center;gap:6px;margin-top:2px}
-.cp-title h1{font-size:clamp(36px,3.4vw,46px);line-height:1.05;letter-spacing:.5px}
-.cp-pencil{flex:none;width:32px;height:32px;padding:6px;border:0;border-radius:50%;background:none;color:var(--soft);cursor:pointer;opacity:.45;transition:opacity .3s,background .3s}
-.cp-pencil svg{display:block;width:100%;height:100%}
-.cp-title:hover .cp-pencil,.cp-pencil:focus-visible{opacity:1}
-.cp-pencil:hover{background:var(--quiet)}
-.cp-pencil:focus-visible{outline:2px dashed var(--ink);outline-offset:2px}
-.cp-rename{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1}
-.cp-rename input{flex:1 1 160px;width:auto;font:700 26px "Gaegu",cursive;padding:4px 12px}
-.cp-traits{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:2px;height:34px;padding:0 12px 0 8px;font:inherit;font-size:15px;color:var(--soft);background:var(--quiet);border:0;border-radius:999px;cursor:pointer;transition:background .3s,color .3s}
-.cp-traits i{display:block;width:22px;height:22px}
-.cp-traits svg{display:block;width:22px;height:22px}
-.cp-traits span{margin-left:4px}
-.cp-traits:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 9%,transparent)}
-.cp-traits:focus-visible{outline:2px dashed var(--ink);outline-offset:2px}
-.cp-traits.live{color:var(--on);background:color-mix(in srgb,var(--sun) 60%,transparent);animation:softGlow 3.2s ease-in-out infinite}
-.cp-traits.prism{color:var(--on);background:conic-gradient(from 0deg,#efb0a8,#f2d07a,#b8d6a2,#a9cfdc,#c3b2e0,#efb0a8)}
-@keyframes softGlow{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--sun) 25%,transparent)}}
-.cp-traitlist{list-style:none;margin:12px 0 0;padding:10px;display:grid;gap:4px;border-radius:18px;background:var(--quiet);animation:popIn .3s var(--calm)}
-.cp-traitlist li{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;gap:10px;padding:4px 6px}
-.cp-traitlist b{display:block;font:700 18px/1.1 "Gaegu",cursive}
-.cp-traitlist small{display:block;font-size:14px;line-height:1.2;color:var(--soft)}
-.cp-traitlist li:not(.got){opacity:.75}
-.cp-traitlist li.live{opacity:1}
-.cp-trait-ico{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font:700 16px "Gaegu",cursive;color:var(--soft);border:1px dashed var(--line2)}
-.cp-trait-ico svg{display:block;width:22px;height:22px}
-.got .cp-trait-ico{border:0;background:var(--ring-in)}
-.live .cp-trait-ico{border:0;background:color-mix(in srgb,var(--sun) 55%,transparent);color:var(--on)}
+  /* the mixer's sliders: a green fill up to the thumb (--v is the value as a percentage) */
+  .range { appearance: none; width: 100%; height: 22px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer }
+  .range::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: linear-gradient(90deg, #a9cf86, #7fb6c4) 0 / var(--v) 100% no-repeat, color-mix(in srgb, var(--color-soft) 22%, transparent) }
+  .range::-moz-range-track { height: 6px; border-radius: 6px; background: color-mix(in srgb, var(--color-soft) 22%, transparent) }
+  .range::-moz-range-progress { height: 6px; border-radius: 6px; background: linear-gradient(90deg, #a9cf86, #7fb6c4) }
+  .range::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%; background: var(--color-cream); border: 1px solid rgba(60, 50, 30, .25); box-shadow: 0 2px 6px rgba(20, 15, 5, .35); transition: transform .2s }
+  .range::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--color-cream); border: 1px solid rgba(60, 50, 30, .25); box-shadow: 0 2px 6px rgba(20, 15, 5, .35) }
+  .range:hover::-webkit-slider-thumb { transform: scale(1.15) }
+  .range:focus-visible { outline: 2px dashed var(--color-ink); outline-offset: 2px; border-radius: 6px }
 
-/* tabs inside the card */
-.cp-tabs{position:relative;display:grid;grid-template-columns:repeat(3,1fr);padding:4px;margin-bottom:22px;border-radius:999px;background:var(--quiet)}
-.cp-tabs button{position:relative;z-index:1;font:inherit;font-size:16px;line-height:1;padding:9px 6px;border:0;background:none;color:var(--soft);border-radius:999px;cursor:pointer;transition:color .4s var(--calm)}
-.cp-tabs button:hover{color:var(--ink)}
-.cp-tabs button.on{color:var(--ink)}
-.cp-tabs button:focus-visible{outline:2px dashed var(--ink);outline-offset:-3px}
-.cp-tab-glow{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / 3);border-radius:999px;background:var(--ring-in);box-shadow:0 2px 8px -3px rgba(20,15,5,.3);transform:translateX(calc(var(--i) * 100%));transition:transform .5s var(--calm)}
-.cp-dot{display:inline-block;width:7px;height:7px;margin-left:5px;vertical-align:3px;border-radius:50%;background:var(--coral);animation:herePulse 2.4s ease-in-out infinite}
-
-/* growth: a soft ring that fills, the stage icon inside */
-.cp-grow{display:flex;align-items:center;gap:20px;margin-bottom:22px}
-.cp-ring{--p:0;flex:none;position:relative;display:grid;place-items:center;width:104px;height:104px;border-radius:50%;
-  background:radial-gradient(closest-side,var(--ring-in) 84%,transparent 85.5%),conic-gradient(from -90deg,#cfe3a8,#9cc77c calc(var(--p) * 1turn),color-mix(in srgb,var(--soft) 18%,transparent) 0);
-  box-shadow:0 10px 24px -14px rgba(40,70,20,.6);animation:ringBreathe 6s ease-in-out infinite}
-.cp-ring.paused{background:radial-gradient(closest-side,var(--ring-in) 84%,transparent 85.5%),conic-gradient(from -90deg,#b9c4c6 calc(var(--p) * 1turn),color-mix(in srgb,var(--soft) 18%,transparent) 0);animation:none;filter:saturate(.6)}
-.cp-ring.done{background:radial-gradient(closest-side,var(--ring-in) 84%,transparent 85.5%),conic-gradient(from -90deg,#f6d27a,#e9a49c,#c3b2e0,#a9cfdc,#f6d27a)}
-.cp-ring-ico{display:block;width:58px;height:58px;color:var(--ink)}
-.cp-ring-ico svg{display:block;width:100%;height:100%}
-@keyframes ringBreathe{50%{transform:scale(1.025)}}
-.cp-grow-text{min-width:0}
-.cp-stage{font:700 30px/1.1 "Gaegu",cursive}
-.cp-stage small{font-size:22px;color:var(--soft);font-weight:400}
-.cp-next{margin-top:4px;font-size:16px;line-height:1.35;color:var(--soft)}
-.cp-dots{list-style:none;display:flex;gap:7px;margin:12px 0 0;padding:0}
-.cp-dots li{width:8px;height:8px;border-radius:50%;background:color-mix(in srgb,var(--soft) 28%,transparent);transition:background .6s,transform .6s}
-.cp-dots li.done{background:#9cc77c}
-.cp-dots li.now{background:var(--sun);transform:scale(1.35)}
-
-/* water: one slim line */
-.cp-water{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px}
-.cp-ico{display:inline-block;flex:none;width:24px;height:24px;vertical-align:-5px}
-.cp-ico.s{width:18px;height:18px;vertical-align:-3px;margin-right:5px}
-.cp-ico svg{display:block;width:100%;height:100%}
-.cp-bar{position:relative;height:8px;border-radius:8px;background:color-mix(in srgb,var(--soft) 18%,transparent);overflow:hidden}
-.cp-bar>i{position:absolute;inset:0 auto 0 0;border-radius:8px;background:linear-gradient(90deg,#9fd0ea,#6fa9cf);transition:width .8s var(--calm)}
-.cp-bar.low>i{background:linear-gradient(90deg,#f8d9b0,#e2945a)}
-.cp-val{font:700 20px/1 "Gaegu",cursive;min-width:36px;text-align:right}
-.cp-note{margin-top:8px;font-size:15px;color:var(--soft)}
-.cp-water-btn{margin-top:14px;background:var(--sky) var(--sheen)}
-
-/* a few numbers, no boxes */
-.cp-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:24px 0 0;padding-top:18px;border-top:1px solid var(--line)}
-.cp-stats div{min-width:0}
-.cp-stats dt{display:flex;align-items:center;font-size:14px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cp-stats dd{margin:2px 0 0;font:700 26px/1.1 "Gaegu",cursive;white-space:nowrap}
-.cp-stats dd small{font-size:16px;font-weight:400;color:var(--soft)}
-.cp-stats dd.dim{color:var(--soft)}
-.cp-stats .hot .cp-ico{animation:flicker 2.4s ease-in-out infinite;transform-origin:50% 90%}
-.calm .press{margin-top:20px;border:0;border-radius:20px;background:color-mix(in srgb,var(--sun) 14%,transparent)}
-
-/* the shop and herbarium tabs */
-.cp-purse{display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:16px;color:var(--soft)}
-.cp-purse b{font:700 30px/1 "Gaegu",cursive;color:var(--ink)}
-.cp-purse small{margin-left:auto;font-size:14px}
-.cp-shop{display:grid;gap:8px}
-.cp-item{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;text-align:left;font:inherit;color:inherit;background:var(--quiet);border:0;border-radius:20px;padding:12px 14px;cursor:pointer;overflow:hidden;transition:background .3s,transform .3s var(--calm)}
-.cp-item-ico{display:grid;place-items:center;width:44px;height:44px;padding:9px;border-radius:14px;background:var(--ring-in)}
-.cp-item-ico svg{display:block;width:100%;height:100%}
-.cp-item-body{display:grid;gap:1px;min-width:0}
-.cp-item b{font:700 19px/1.1 "Gaegu",cursive}
-.cp-item small{font-size:14px;line-height:1.2;color:var(--soft)}
-.cp-pips{display:flex;gap:4px;margin-top:5px}
-.cp-pips i{width:14px;height:4px;border-radius:4px;background:color-mix(in srgb,var(--soft) 25%,transparent)}
-.cp-pips i.on{background:var(--sun)}
-.cp-price{--f:0%;display:inline-flex;align-items:center;gap:3px;font:700 18px/1 "Gaegu",cursive;padding:8px 12px;border-radius:999px;color:var(--soft);background:linear-gradient(90deg,color-mix(in srgb,var(--coral) 22%,var(--ring-in)) var(--f),var(--ring-in) var(--f))}
-.cp-price .mini-ico{width:16px;height:16px}
-.cp-item.ready .cp-price{color:var(--on);background:var(--mint) var(--sheen);box-shadow:0 4px 10px -6px rgba(50,90,30,.6)}
-.cp-item.ready:hover{transform:translateY(-2px);background:color-mix(in srgb,var(--mint) 18%,transparent)}
-.cp-item.full .cp-price{color:var(--on);background:color-mix(in srgb,var(--sun) 70%,transparent)}
-.cp-item:disabled{cursor:default}
-.cp-item:not(.ready):not(.full) .cp-item-ico{filter:grayscale(.5);opacity:.8}
-.cp-item:focus-visible{outline:2px dashed var(--ink);outline-offset:3px}
-.cp-item.bought{animation:bought .6s ease-out}
-.cp-save{position:absolute;left:14px;right:14px;bottom:6px;height:2px;border-radius:2px;background:color-mix(in srgb,var(--soft) 14%,transparent)}
-.cp-save i{display:block;height:100%;border-radius:2px;background:color-mix(in srgb,var(--coral) 70%,transparent);transition:width .6s}
-@media(max-width:520px){
-  .panel-col.calm{padding:22px 18px 20px;border-radius:26px}
-  .cp-ring{width:88px;height:88px}
-  .cp-ring-ico{width:48px;height:48px}
-  .cp-stats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}
+  /* a green dot for "here now", with a soft pulse round it */
+  .here-dot {
+    @apply relative mr-[5px] mb-0.5 inline-block size-2.5 rounded-full bg-[#79c98a] align-middle shadow-[0_0_0_1.5px_rgba(30,70,40,.4)];
+  }
+  .here-dot::after, .pulse-ring::after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 5px rgba(121, 201, 138, .35);
+    opacity: 0; pointer-events: none; animation: var(--animate-here);
+  }
 }
 
-/* the herbarium tab reuses the Herbarium component; soften its rows to match */
-.calm .herb .item{border:0;border-radius:18px;background:var(--quiet);padding:10px 12px}
-.calm .herb .item.ready:hover{background:color-mix(in srgb,var(--mint) 18%,transparent)}
-.calm .herb .item-ico{border:0;border-radius:12px}
-.calm .herb .price{border:0;background:var(--ring-in)}
-.calm .herb .save{left:12px;right:12px;bottom:5px;height:2px;border-radius:2px}
-.calm .herb .seed-purse{margin-top:0}
-
-/* on wide screens the card keeps one height on every tab: the head and tabs stay put, only the tab scrolls */
-.cp-body{min-height:0}
-@media(min-width:861px){
-  .panel-col.calm{display:flex;flex-direction:column;height:min(640px,calc(100dvh - 120px));max-height:none;overflow:hidden;padding-bottom:0}
-  .calm .cp-head,.calm .cp-tabs{flex:none}
-  .calm .cp-body{flex:1;overflow-y:auto;overscroll-behavior:contain;margin:0 -14px;padding:2px 14px 26px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--soft) 40%,transparent) transparent;
-    -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 28px),transparent)}
-  .calm .cp-traitlist{max-height:180px;overflow-y:auto}
+/* a page section: room above and below, and a margin at the sides */
+@utility band { padding-block: clamp(28px, 4vw, 56px); padding-inline: max(5vw, 16px) }
+/* frosted glass: the header's pills and its popovers */
+@utility glass {
+  background-color: var(--color-glass);
+  border: 1px solid var(--color-glass-line);
+  box-shadow: var(--shadow-glass);
+  backdrop-filter: blur(18px) saturate(1.3);
 }
-
-/* the backdrop holds still while it's scrolled out of view (Scene.svelte) */
-.scene.still,.scene.still *{animation-play-state:paused!important}
-
-/* smooth mode (perf.svelte.js): the same picture with less work every frame, for phones and slower machines.
-   The frosted glass blurs whatever moves behind it again on every frame, the costliest thing a phone's GPU does
-   here; a slightly thicker tint keeps the same look without it. The sunbeams hold still (they are large, and
-   repainting them is what costs), and falling weather keeps its look with fewer pieces (Weather.svelte). */
-:root.lite{
-  --glass:light-dark(rgba(255,251,240,.8),rgba(12,24,30,.7));
-  --paper:light-dark(rgba(253,247,233,.95),rgba(15,30,37,.92));
+/* a fill colour with light from above: bg-sun bg-sheen */
+@utility bg-sheen { background-image: var(--sheen) }
+/* the dashed focus outline used all over; move it with [--ring:6px] */
+@utility focus-dash {
+  &:focus-visible { outline: 2.5px dashed var(--color-ink); outline-offset: var(--ring, 3px) }
 }
-.lite .card-paper,.lite .brand,.lite .seg,.lite .tool,.lite .pop,.lite .panel-col.calm{-webkit-backdrop-filter:none;backdrop-filter:none}
-.lite .panel-col.calm{background:light-dark(rgba(252,248,237,.95),rgba(13,25,31,.92))}
-.lite .scene .ray{animation:none;opacity:.8}
-.lite .wx-snow i{filter:none}
-.lite .wx-aurora i{filter:blur(14px)}
-
-/* the smooth mode switch in the account menu */
-.menu button.menu-check{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.menu-check>span:first-child{display:grid;line-height:1.15}
-.menu-check small{font-size:13px;color:var(--soft)}
-.menu-check .track{width:40px;height:23px}
-.menu-check .track::after{top:2.5px;left:3px;width:16px;height:16px}
-.menu-check[aria-checked="true"] .track{background:var(--mint)}
-.menu-check[aria-checked="true"] .track::after{transform:translateX(16px);background:#fdf8ec}
+/* an svg from {@html} fills its box */
+@utility svg-fill {
+  & > svg { display: block; width: 100%; height: 100% }
+}

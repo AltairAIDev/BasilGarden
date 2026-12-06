@@ -5,27 +5,32 @@
    real phase. The sun and moon cross the sky, the clouds catch their light, and the garden below is tinted to match.
    The garden itself has two palettes: day is sunlit greens with marigolds, night is a violet dusk with teal shadows.
    Four canvases: `sky` (repainted every minute), `cloud` (the clouds, which drift), `far` (the still garden) and
-   `near` (the edge bushes, which sway in the breeze; see "painted backdrop" in app.css). The garden is painted once
+   `near` (the edge bushes, which sway in the breeze; see the canvases in Scene.svelte). The garden is painted once
    per palette from a fixed seed, kept untinted, and only re-tinted as the hours pass. The light that moves (motes,
-   rays, petals, butterflies, stars, fireflies) is a light SVG layer, `motionSVG`. All artwork is drawn in code for
-   Basil Garden.
-   The garden is a panorama all the way round the pot, and the sky goes on overhead: the camera in Scene.svelte turns
-   to look at any part of it. The front, the view the page opens on, is x 0..W as it always was; the panorama is PW
-   wide from X0, so its seam is straight behind, and every brushstroke that crosses the seam is painted again on the
-   other side so the two ends join. Above, the sky carries on past y 0 up to SKY_TOP. */
+   rays, petals, butterflies, stars, fireflies) is drawn on a canvas of its own each frame, `paintLight`, and a garden
+   event's sky on another, `paintEvent`. All artwork is drawn in code for Basil Garden.
+   The garden is laid out as a panorama all the way round the pot (PW wide from X0, its seam straight behind), with
+   the sky going on overhead up to SKY_TOP, every brushstroke placed from a fixed seed. Only the part the page can show
+   is painted: the front, x 0..W, wider on a wide page (see BANDS). The rest is still laid out, so the seeds come out
+   the same and the front looks as it always has, but its strokes are skipped. */
 export const W = 1600, H = 900;
 export const PW = 3200, X0 = (W - PW) / 2;
 export const SKY_TOP = -420;
-/** The band of the panorama each canvas holds, [x, y, width, height] in logical px: the far garden and the near
-    bushes only fill the bottom, and the near bushes only frame the front. */
-export const BANDS = { sky: [X0, SKY_TOP, PW, 700 - SKY_TOP], far: [X0, 500, PW, H - 500], near: [-300, 460, 2200, H - 460] };
+/** How much of the painting the page shows (Scene.svelte): about VIEW_H tall from the bottom, never more than MAX_VW
+    wide, centred on the front; the clouds' canvas reaches CLOUD_PAD of that further each side, for their drift. */
+export const VIEW_H = 760, MAX_VW = 2200, CLOUD_PAD = .06;
+// the most the page can show: x -432..2032 and y 140 down, with a little room to spare
+const FX0 = -460, FW = W - 2 * FX0, FY0 = 100;
+/** The part of the painting each canvas holds, [x, y, width, height] in logical px: the sky down behind the trees,
+    the far garden along the bottom, the near bushes framing the front. */
+export const BANDS = { sky: [FX0, FY0, FW, 700 - FY0], far: [FX0, 500, FW, H - 500], near: [-300, 460, 2200, H - 460] };
 const TAU = Math.PI * 2;
 
 let seed = 1, ctx;
-// painting the panorama: a mark that crosses its seam is drawn a second time, a whole turn over
-let wrap = false;
-const ONCE = [0], WRAP_L = [0, PW], WRAP_R = [0, -PW];
-const seams = (x, reach) => !wrap ? ONCE : x - reach < X0 ? WRAP_L : x + reach > X0 + PW ? WRAP_R : ONCE;
+// what of the painting lands on the canvas being painted, in the painter's own units (see begin), or null for all of
+// it: a mark wholly outside it is skipped (after it has taken its random numbers, so the rest come out the same)
+let clip = null;
+const shows = (x, y, reach) => !clip || (x + reach > clip[0] && x - reach < clip[2] && y + reach > clip[1] && y - reach < clip[3]);
 /** sin(x / L + ph), with its wavelength nudged so a whole number of waves goes round the panorama */
 const wave = (x, L, ph = 0) => Math.sin(x * Math.max(1, Math.round(PW / (TAU * L))) * TAU / PW + ph);
 const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -38,28 +43,26 @@ const paint = (c, a) => { ctx.fillStyle = typeof c === 'string' ? c : hsl(c, a);
 /** One tapered brushstroke from (x, y), `len` long, `w` wide at its belly, slightly bent. */
 function stroke(x, y, len, w, ang, col, a = 1, bend = R(-.3, .3)) {
   const dx = Math.cos(ang) * len, dy = Math.sin(ang) * len, nx = -Math.sin(ang), ny = Math.cos(ang);
+  if (!shows(x, y, len * 1.4 + w)) return;
   const mx = x + dx / 2 + nx * bend * len, my = y + dy / 2 + ny * bend * len;
   paint(col, a);
-  for (const o of seams(x, len * 1.4 + w)) {
-    ctx.beginPath();
-    ctx.moveTo(x + o, y);
-    ctx.quadraticCurveTo(mx + o + nx * w, my + ny * w, x + o + dx, y + dy);
-    ctx.quadraticCurveTo(mx + o - nx * w, my - ny * w, x + o, y);
-    ctx.fill();
-  }
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.quadraticCurveTo(mx + nx * w, my + ny * w, x + dx, y + dy);
+  ctx.quadraticCurveTo(mx - nx * w, my - ny * w, x, y);
+  ctx.fill();
 }
 /** A soft irregular blob of paint. */
 function dab(x, y, r, col, a = 1, sq = 1) {
   const n = 7, rot = R(0, 6.283), p = [];
   for (let i = 0; i < n; i++) { const t = rot + i / n * 6.283, rr = r * R(.72, 1.14); p.push([x + Math.cos(t) * rr, y + Math.sin(t) * rr * sq]); }
+  if (!shows(x, y, r * 1.2)) return;
   const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
   paint(col, a);
-  for (const o of seams(x, r * 1.2)) {
-    ctx.beginPath();
-    let m = mid(p[n - 1], p[0]); ctx.moveTo(m[0] + o, m[1]);
-    for (let i = 0; i < n; i++) { m = mid(p[i], p[(i + 1) % n]); ctx.quadraticCurveTo(p[i][0] + o, p[i][1], m[0] + o, m[1]); }
-    ctx.fill();
-  }
+  ctx.beginPath();
+  let m = mid(p[n - 1], p[0]); ctx.moveTo(m[0], m[1]);
+  for (let i = 0; i < n; i++) { m = mid(p[i], p[(i + 1) % n]); ctx.quadraticCurveTo(p[i][0], p[i][1], m[0], m[1]); }
+  ctx.fill();
 }
 
 // ---- palettes ----
@@ -292,6 +295,7 @@ function aurora(top = 0) {
     // how tall and how bright the curtain is along its length: it thins out and fades at both ends of each fold
     const lift = x => .55 + .45 * wave(x, 150, ph * 1.7);
     for (let x = X0; x < X0 + PW; x += step) {
+      if (x + step < clip[0] || x > clip[2]) continue;
       const y = hem(x), h = band * tall * lift(x), c = col(x), al = a * (.45 + .55 * lift(x));
       const g = ctx.createLinearGradient(0, y + 6, 0, y - h);
       g.addColorStop(0, rgb(c, 0)); g.addColorStop(.08, rgb(lerp(c, [255, 255, 255], .25), al));
@@ -308,25 +312,25 @@ function aurora(top = 0) {
   ctx.globalCompositeOperation = 'source-over';
 }
 
-// the front's clouds, then more high overhead and round the back
+// the front's clouds, then more high overhead and round the back (laid out, though only the front's are painted)
 const CLOUDS = [[300, 390, 1.1], [760, 320, .8], [1400, 430, 1], [980, 480, .7], [1720, 360, .9], [130, 500, .6], [560, 220, .7], [1200, 200, .6],
   [420, 40, .9], [1050, -60, 1.1], [1500, 60, .7], [200, -200, .8], [850, -250, .7], [1350, -180, .9],
   [2000, 300, 1], [2300, 450, .8], [-300, 340, 1], [-650, 480, .7], [-500, 120, .8], [2150, 80, .9], [1900, -200, .7], [-200, -150, 1], [-780, 260, .9]];
 const WISPS = [[200, 180, 380], [700, 150, 300], [1100, 290, 420], [1450, 200, 260], [420, 340, 260], [1300, 370, 220], [850, 420, 300],
   [600, -120, 360], [1200, -30, 300], [-400, 200, 340], [2050, 250, 300], [-100, -280, 420], [1700, -120, 280], [2250, -260, 320], [-650, -60, 300]];
 
-/** Size canvas `c` for its band of the panorama (BANDS) at `k` px per logical px, and paint into it in logical px,
+/** Size canvas `c` for its band of the painting (BANDS) at `k` px per logical px, and paint into it in logical px,
     optionally squashed by `sy` and moved down by `oy`. */
 function begin(c, band, k, sy = 1, oy = 0) {
   const [x0, y0, w, h] = BANDS[band];
   c.width = Math.round(w * k); c.height = Math.round(h * k);
   ctx = c.getContext('2d');
   ctx.setTransform(k, 0, 0, k * sy, -x0 * k, k * (oy - y0));
+  clip = [x0, (y0 - oy) / sy, x0 + w, (y0 + h - oy) / sy];
 }
 
 /** Paint the sky for state `S` (from skyAt) onto `c`, and its clouds onto `cc`. Cheap enough to run every minute. */
 export function paintSky(c, cc, S, k = 1) {
-  wrap = true;
   begin(c, 'sky', k);
   const [bx, by, bw, bh] = BANDS.sky;
   // from y 0 down to the trees the sky runs top, mid, low as it always did; overhead it deepens past the top colour
@@ -353,11 +357,15 @@ export function paintSky(c, cc, S, k = 1) {
     for (let i = 0; i < 440; i++) { const [x, y] = along((R(-1, 1) + R(-1, 1)) * 70); dab(x, y, R(30, 80), rgb(jitC([150, 140, 200], 20), .05 * s), 1, R(.5, 1)); }
     for (let i = 0; i < 150; i++) { const [x, y] = along((R(-1, 1) + R(-1, 1)) * 30); dab(x, y, R(14, 34), rgb([255, 220, 230], .045 * s)); }
     ctx.globalCompositeOperation = 'source-over';
-    for (let i = 0; i < 3700; i++) { const [x, y] = along((R(-1, 1) + R(-1, 1) + R(-1, 1)) * 60); ctx.fillStyle = rgb([255, 248, 240], R(.2, .8) * s); ctx.fillRect(x, y, R(.6, 1.6), R(.6, 1.6)); }
+    for (let i = 0; i < 3700; i++) {
+      const [x, y] = along((R(-1, 1) + R(-1, 1) + R(-1, 1)) * 60), a = R(.2, .8), w = R(.6, 1.6), h = R(.6, 1.6);
+      if (shows(x, y, 2)) { ctx.fillStyle = rgb([255, 248, 240], a * s); ctx.fillRect(x, y, w, h); }
+    }
     // the stars, fewer and fainter down towards the hazy horizon
     for (let i = 0; i < 1070; i++) {
-      const x = R(X0, X0 + PW), y = R(SKY_TOP, HZ - 20), r = R(.5, 1.5) * (rnd() < .08 ? 1.8 : 1), tone = rnd();
-      ctx.fillStyle = rgb(tone < .22 ? [255, 214, 226] : tone < .45 ? [210, 226, 255] : [255, 246, 226], R(.35, 1) * s * clamp(1.2 - y / HZ, .3, 1));
+      const x = R(X0, X0 + PW), y = R(SKY_TOP, HZ - 20), r = R(.5, 1.5) * (rnd() < .08 ? 1.8 : 1), tone = rnd(), a = R(.35, 1);
+      if (!shows(x, y, r)) continue;
+      ctx.fillStyle = rgb(tone < .22 ? [255, 214, 226] : tone < .45 ? [210, 226, 255] : [255, 246, 226], a * s * clamp(1.2 - y / HZ, .3, 1));
       ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
     }
     for (let i = 0; i < 120; i++) crossStar(R(X0, X0 + PW), R(SKY_TOP + 10, HZ - 60), R(2, 5) * (rnd() < .15 ? 2 : 1), rgb(rnd() < .3 ? [255, 200, 220] : [255, 244, 214], R(.5, .95) * s));
@@ -411,7 +419,10 @@ export function paintSky(c, cc, S, k = 1) {
     ctx.fillStyle = rgb([250, 246, 230], vis); ctx.fill();
     ctx.clip();
     seed = 606;
+    // (drawn about the moon's middle, so the skipping of marks off the canvas is set aside for them)
+    const was = clip; clip = null;
     for (let i = 0; i < 7; i++) dab(R(-.6, .6) * r, R(-.6, .6) * r, R(.12, .3) * r, rgb([200, 198, 196], .45 * vis));
+    clip = was;
     ctx.restore();
   }
 
@@ -467,12 +478,14 @@ function fence(P) {
     for (let x = X0; x < X0 + PW; x += 40) stroke(x, ry + 6, 46, 8, R(-.01, .01), jit(P.fence, 3, 5, 4), 1, 0);
   }
   for (let x = X0 + 24; x < X0 + PW; x += gap) {
-    const lean = R(-.012, .012), h = bot - top + R(-8, 8), tx = x + lean * h;
-    // shadow cast on the hedge, then the board
-    ctx.fillStyle = hsl(P.g.d, .35);
-    ctx.beginPath(); ctx.moveTo(x + 8, bot); ctx.lineTo(tx + 8 + pw / 2, top + 26); ctx.lineTo(tx + 8 + pw, top + 26); ctx.lineTo(x + 8 + pw, bot); ctx.fill();
-    ctx.fillStyle = hsl(jit(P.fence, 3, 4, 2));
-    ctx.beginPath(); ctx.moveTo(x, bot); ctx.lineTo(tx, top + 22); ctx.lineTo(tx + pw / 2, top - 4); ctx.lineTo(tx + pw, top + 22); ctx.lineTo(x + pw, bot); ctx.closePath(); ctx.fill();
+    const lean = R(-.012, .012), h = bot - top + R(-8, 8), tx = x + lean * h, board = hsl(jit(P.fence, 3, 4, 2));
+    if (shows(x + pw / 2, (top + bot) / 2, (bot - top) / 2 + pw + 10)) {
+      // shadow cast on the hedge, then the board
+      ctx.fillStyle = hsl(P.g.d, .35);
+      ctx.beginPath(); ctx.moveTo(x + 8, bot); ctx.lineTo(tx + 8 + pw / 2, top + 26); ctx.lineTo(tx + 8 + pw, top + 26); ctx.lineTo(x + 8 + pw, bot); ctx.fill();
+      ctx.fillStyle = board;
+      ctx.beginPath(); ctx.moveTo(x, bot); ctx.lineTo(tx, top + 22); ctx.lineTo(tx + pw / 2, top - 4); ctx.lineTo(tx + pw, top + 22); ctx.lineTo(x + pw, bot); ctx.closePath(); ctx.fill();
+    }
     // paint texture: long vertical strokes, a shaded right edge, a lit left edge
     for (let i = 0; i < 6; i++) stroke(x + R(3, pw - 3), bot - R(0, 20), h * R(.4, .9), R(1.5, 3), -Math.PI / 2 + lean, jit(P.fence, 4, 8, 4), .7, R(-.02, .02));
     stroke(x + pw - 4, bot, h - 18, 4.5, -Math.PI / 2 + lean, jit(P.fenceSh, 4, 6, 4), .55, 0);
@@ -494,11 +507,10 @@ function sunflower(x, y, h, P) {
   dab(tx - r * .12, ty - r * .14, r * .22, jit(P.sunf[0], 4, 6, 4), .6);
 }
 
-/** Paint the still garden (no sky: that's paintSky's) at `k` device pixels per logical pixel, all the way round.
-    The near bushes come in a second call (paintNear), so a phone gets the main picture up a frame sooner. */
+/** Paint the still garden (no sky: that's paintSky's) at `k` device pixels per logical pixel. The near bushes come
+    in a second call (paintNear), so a phone gets the main picture up a frame sooner. */
 export function paintFar(far, dark, k = 1) {
   const P = dark ? NIGHT : DAY;
-  wrap = true;
   // ---- far: trees, hedge, fence, flower clumps, lawn, over a clear sky ----
   // painted a little squashed towards the ground, so the garden sits low and leaves the sky room
   begin(far, 'far', k, SQUASH, H * (1 - SQUASH));
@@ -550,8 +562,9 @@ export function paintFar(far, dark, k = 1) {
 /** The bushes leaning in from both sides of the front view, on their own canvas so they can sway. */
 export function paintNear(near, dark, k = 1) {
   const P = dark ? NIGHT : DAY;
-  wrap = false;
   begin(near, 'near', k);
+  // (painted shrunk into the corners, so every mark lands on the canvas: nothing to skip)
+  clip = null;
   seed = dark ? 909 : 808;
   const sides = [
     [[-40, 720, 170], [80, 800, 160], [210, 880, 120], [20, 580, 120], [130, 660, 104], [-30, 900, 190], [320, 920, 90]],
@@ -591,7 +604,7 @@ function lawnTile(dark, size) {
   const c = document.createElement('canvas');
   c.width = c.height = size;
   ctx = c.getContext('2d');
-  wrap = false;
+  clip = null;
   seed = dark ? 77 : 66;
   ctx.fillStyle = hsl(P.lawn); ctx.fillRect(0, 0, size, size);
   const marks = [];
@@ -631,101 +644,327 @@ export function paintLawn(dark, tint = [255, 255, 255, 0], size = 320) {
 }
 
 // ---- the light that moves, over the painting ----
+// Drawn on canvases that Scene.svelte repaints in one animation loop, not as animated SVG: a browser animates SVG
+// elements on the main thread, restyling and repainting the whole layer on every frame, and with a few hundred
+// pieces that was most of what made phones stutter. Each piece keeps the timing it had as a CSS animation: a cycle
+// of `d` seconds, started `ph` seconds in, its keyframes eased between each pair the way CSS eases them.
 let ms = 5;
 const mr = () => (ms = ms * 16807 % 2147483647) / 2147483647;
-const f = (n, d = 1) => n.toFixed(d);
-const live = (cls, inner, d) => `<g class="${cls}" style="--d:${f(d)}s;--o:${f(-mr() * d)}s">${inner}</g>`;
+/** started this far into its cycle */
+const ph = d => mr() * d;
+const DEG = Math.PI / 180;
 
-/** Markup that goes all the way round: drawn once, and again a turn over for a view that crosses the seam. The group
-    is tagged with the canvas it moves with when the camera looks up (`sky` or `far`, see Scene.svelte). */
-const round = (layer, inner) => `<g data-layer="${layer}"><g>${inner}</g><g transform="translate(${PW} 0)">${inner}</g></g>`;
-/** somewhere round the panorama, kept `room` short of its seam for things that drift that far to the right */
-const ax = (room = 0) => X0 + mr() * (PW - room);
+/** A CSS timing function, cubic-bezier(x1, y1, x2, y2), as a lookup table. */
+function bezier(x1, y1, x2, y2) {
+  const S = 400, xs = new Float32Array(S + 1), ys = new Float32Array(S + 1), N = 129, lut = new Float32Array(N);
+  for (let i = 0; i <= S; i++) {
+    const s = i / S, m = 1 - s;
+    xs[i] = 3 * m * m * s * x1 + 3 * m * s * s * x2 + s * s * s;
+    ys[i] = 3 * m * m * s * y1 + 3 * m * s * s * y2 + s * s * s;
+  }
+  for (let i = 0, j = 0; i < N; i++) {
+    const x = i / (N - 1);
+    while (j < S - 1 && xs[j + 1] < x) j++;
+    lut[i] = ys[j] + (ys[j + 1] - ys[j]) * clamp((x - xs[j]) / ((xs[j + 1] - xs[j]) || 1), 0, 1);
+  }
+  return p => { const k = p * (N - 1), i = Math.min(N - 2, k | 0); return lut[i] + (lut[i + 1] - lut[i]) * (k - i); };
+}
+const IO = bezier(.42, 0, .58, 1), IN = bezier(.42, 0, 1, 1), LIN = p => p;
 
-function motion(lite) {
+/** Where a keyframe track ([[at, value], ...]) is at progress p, eased between each pair of keyframes. */
+function at(track, p, ease) {
+  let i = 1;
+  while (i < track.length - 1 && p > track[i][0]) i++;
+  const [p0, v0] = track[i - 1], [p1, v1] = track[i];
+  return v0 + (v1 - v0) * ease(p1 > p0 ? clamp((p - p0) / (p1 - p0), 0, 1) : 1);
+}
+/** How far through its cycle (0..1) a piece is at `t` seconds; `alt` runs every other cycle backwards. */
+function cycle(t, d, start, alt = false) {
+  const q = (t + start) / d, n = Math.floor(q), p = q - n;
+  return alt && n & 1 ? 1 - p : p;
+}
+
+// the keyframes (MOVES): x and y are how far a piece has moved, a its opacity, s its scale, r its turn in degrees
+const MOVES = {
+  mote: { x: [[0, 0], [.5, 26], [1, 0]], y: [[0, 0], [.5, -34], [1, 0]], a: [[0, .15], [.3, .9], [.5, .6], [.8, .85], [1, .15]] },
+  fly: { x: [[0, 0], [.25, 120], [.5, 230], [.75, 100], [1, 0]], y: [[0, 0], [.25, -60], [.5, -10], [.75, 40], [1, 0]] },
+  flap: [[0, 1], [1, .3]],
+  bird: [[0, -120], [1, 1750]],
+  beat: [[0, 1], [1, -.5]],
+  twinkle: { a: [[0, 1], [.5, .25], [1, 1]], s: [[0, 1], [.5, .6], [1, 1]] },
+  firefly: { x: [[0, 0], [.25, 18], [.5, 34], [.75, 12], [1, 0]], y: [[0, 0], [.25, -14], [.5, 4], [.75, 16], [1, 0]], a: [[0, 1], [.25, .25], [.5, 1], [.75, .45], [1, 1]] },
+  ray: [[0, .55], [.5, 1], [1, .55]],
+  petal: { x: [[0, 0], [.5, 420], [1, 860]], y: [[0, 0], [.5, 120], [1, 190]], r: [[0, 0], [.5, 300], [1, 640]], a: [[0, 0], [.08, .95], [.92, .9], [1, 0]] },
+  shoot: { x: [[0, 0], [.1, -260], [1, -260]], y: [[0, 0], [.1, 90], [1, 90]], a: [[0, 0], [.02, 1], [.1, 0], [1, 0]] },
+  meteor: { x: [[0, 0], [.24, -380], [1, -380]], y: [[0, 0], [.24, 170], [1, 170]], a: [[0, 0], [.03, 1], [.16, .9], [.24, 0], [1, 0]] },
+  aur: { x: [[0, -30], [1, 30]], a: [[0, .25], [1, 1]] }
+};
+
+// ---- the pieces' artwork, painted once into small sprites ----
+// (2 sprite px per logical px: the backdrop is never shown at more than about 1.3 px per logical px)
+const SPR = 2;
+function sprite(w, h, ox, oy, paint) {
+  const c = document.createElement('canvas');
+  c.width = Math.ceil(w * SPR); c.height = Math.ceil(h * SPR);
+  const x = c.getContext('2d');
+  x.scale(SPR, SPR); x.translate(ox, oy);
+  paint(x);
+  return { c, x: -ox, y: -oy, w, h };
+}
+const radial = (x, r, stops) => {
+  const g = x.createRadialGradient(0, 0, 0, 0, 0, r);
+  for (const [o, c] of stops) g.addColorStop(o, c);
+  return g;
+};
+const disc = (x, r, fill) => { x.fillStyle = fill; x.beginPath(); x.arc(0, 0, r, 0, TAU); x.fill(); };
+const WINGS = [['#f2b553', '#e98a52'], ['#f7efe0', '#e8c9a8'], ['#f7d27a', '#f0a14a'], ['#f4e8d0', '#e9806a']];
+const PETALS = ['#f0a14a', '#e9806a', '#f7d27a', '#f4e8d0'];
+let SP = null;
+function sprites() {
+  if (SP) return SP;
+  const star = c => sprite(20, 20, 10, 10, x => {
+    const s = 10, k = s * .18;
+    x.fillStyle = c; x.beginPath();
+    x.moveTo(0, -s); x.lineTo(k, -k); x.lineTo(s, 0); x.lineTo(k, k); x.lineTo(0, s); x.lineTo(-k, k); x.lineTo(-s, 0); x.lineTo(-k, -k);
+    x.closePath(); x.fill();
+  });
+  const petal = c => sprite(12, 12, 6, 6, x => {
+    x.globalAlpha = .9; x.fillStyle = c; x.fill(new Path2D('M0 -5C4 -3 5 2 0 5C-5 2 -4 -3 0 -5Z'));
+    x.globalAlpha = .6; x.strokeStyle = '#fff6e0'; x.lineWidth = 1; x.stroke(new Path2D('M-1 -3C1 -2 2 0 0 2'));
+  });
+  const wings = ([c1, c2]) => sprite(34, 32, 17, 17, x => {
+    const e = (cx, cy, rx, ry, c, a = 1) => { x.globalAlpha = a; x.fillStyle = c; x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, TAU); x.fill(); };
+    e(-8, -5, 8, 11, c1); e(8, -5, 8, 11, c1); e(-5, 7, 5.5, 6.5, c2); e(5, 7, 5.5, 6.5, c2);
+    e(-9, -7, 3, 4.5, '#fff8e6', .55); e(9, -7, 3, 4.5, '#fff8e6', .55);
+  });
+  const glow = c => sprite(256, 256, 128, 128, x => disc(x, 128, radial(x, 128, [[0, `rgba(${c},.5)`], [.6, `rgba(${c},.18)`], [1, `rgba(${c},0)`]])));
+  return (SP = {
+    mote: sprite(32, 32, 16, 16, x => disc(x, 16, radial(x, 16, [[0, '#fffbe8'], [.4, 'rgba(255,242,196,.7)'], [1, 'rgba(255,233,168,0)']]))),
+    firefly: sprite(32, 32, 16, 16, x => {
+      x.globalAlpha = .7; disc(x, 16, radial(x, 16, [[0, '#fff6c0'], [.25, 'rgba(255,215,106,.8)'], [1, 'rgba(255,194,74,0)']]));
+      x.globalAlpha = 1; disc(x, 2.4, '#fff8d0');
+    }),
+    star: [star('#fff4d6'), star('#ffc6dc')],
+    petal: PETALS.map(petal),
+    wings: WINGS.map(wings),
+    meteorTail: sprite(300, 6, 0, 3, x => {
+      const g = x.createLinearGradient(0, 0, 300, 0);
+      g.addColorStop(0, '#fffaf0'); g.addColorStop(.15, 'rgba(255,230,176,.85)'); g.addColorStop(1, 'rgba(255,208,228,0)');
+      x.fillStyle = g; x.beginPath(); x.moveTo(0, -2.2); x.lineTo(300, -.4); x.lineTo(300, .4); x.lineTo(0, 2.2); x.closePath(); x.fill();
+    }),
+    meteorHead: sprite(18, 18, 9, 9, x => disc(x, 9, radial(x, 9, [[0, '#fff'], [.35, 'rgba(255,244,208,.8)'], [1, 'rgba(255,224,160,0)']]))),
+    aur: [glow('93,255,176'), glow('185,140,255')],
+    bird: new Path2D('M-14 0q7 -8 14 0q7 -8 14 0'),
+    body: new Path2D('M0 -10V12')
+  });
+}
+const blit = (ctx, s) => ctx.drawImage(s.c, s.x, s.y, s.w, s.h);
+
+// ---- where the pieces are ----
+function buildLight(lite) {
   ms = 5;
   // smooth mode (perf.svelte.js) sends fewer motes, stars and fireflies through the light; the rest is the same
   const n = (full, few) => lite ? few : full;
-  let o = '<defs>'
-    + '<radialGradient id="bgMote"><stop offset="0" stop-color="#fffbe8"/><stop offset=".4" stop-color="#fff2c4" stop-opacity=".7"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>'
-    + '<radialGradient id="bgFly"><stop offset="0" stop-color="#fff6c0"/><stop offset=".25" stop-color="#ffd76a" stop-opacity=".8"/><stop offset="1" stop-color="#ffc24a" stop-opacity="0"/></radialGradient>'
-    + '<linearGradient id="bgRay" gradientUnits="userSpaceOnUse" x1="1200" y1="150" x2="700" y2="850"><stop offset="0" stop-color="#fff6d8" stop-opacity=".5"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></linearGradient>'
-    + '</defs>';
+  /** somewhere round the panorama, kept `room` short of its seam for things that drift that far to the right */
+  const ax = (room = 0) => X0 + mr() * (PW - room);
   // by day: sunbeams and birds in the sky; dust in the light, drifting petals and butterflies over the garden
-  const rays = '<g class="rays">' + [[-.62, 60], [-.78, 110], [-.95, 50], [-1.12, 90], [-1.3, 40]].map(([a, w]) => {
+  const rays = [[-.62, 60], [-.78, 110], [-.95, 50], [-1.12, 90], [-1.3, 40]].map(([a, w]) => {
     const x = 1180, y = 250, L = 1100, ex = x + Math.cos(Math.PI + a) * L, ey = y - Math.sin(Math.PI + a) * L;
-    const nx = Math.sin(a) * w, ny = Math.cos(a) * w;
-    return live('ray', `<path d="M${x} ${y}L${f(ex - nx, 0)} ${f(ey - ny, 0)}L${f(ex + nx, 0)} ${f(ey + ny, 0)}Z" fill="url(#bgRay)" opacity=".5"/>`, 7 + mr() * 6);
-  }).join('') + '</g>';
+    const nx = Math.sin(a) * w, ny = Math.cos(a) * w, d = 7 + mr() * 6;
+    const path = new Path2D(`M${x} ${y}L${Math.round(ex - nx)} ${Math.round(ey - ny)}L${Math.round(ex + nx)} ${Math.round(ey + ny)}Z`);
+    return { path, d, ph: ph(d) };
+  });
   // (each bird crosses 1870 px from where it starts: these stay clear of the seam)
-  const bird = (x, y, d, s) => live('bird', `<g transform="translate(${x} ${y}) scale(${s})">${live('wingbeat', '<path d="M-14 0q7 -8 14 0q7 -8 14 0" fill="none" stroke="#4d5a52" stroke-width="2.6" stroke-linecap="round" opacity=".7"/>', .6 + mr() * .3)}</g>`, d);
-  const birds = bird(0, 400, 38, 1) + bird(0, 350, 52, .8) + bird(0, 440, 45, .7) + bird(-650, 300, 48, .75);
+  const bird = (x, y, d, s) => { const beat = .6 + mr() * .3; mr(); return { x, y, s, beat, d, ph: ph(d) }; };
+  const birds = [bird(0, 400, 38, 1), bird(0, 350, 52, .8), bird(0, 440, 45, .7), bird(-650, 300, 48, .75)];
   const motes = Array.from({ length: n(46, 16) }, () => {
-    const r = 1.5 + mr() * 3.5;
-    return live('mote', `<circle cx="${f(ax(30), 0)}" cy="${f(300 + mr() * 560, 0)}" r="${f(r * 2.4)}" fill="url(#bgMote)"/>`, 7 + mr() * 9);
-  }).join('');
-  const petal = c => `<path d="M0 -5C4 -3 5 2 0 5C-5 2 -4 -3 0 -5Z" fill="${c}" opacity=".9"/><path d="M-1 -3C1 -2 2 0 0 2" stroke="#fff6e0" stroke-width="1" fill="none" opacity=".6"/>`;
-  const petals = Array.from({ length: 7 }, (_, i) => live('petal', `<g transform="translate(${f(ax(880), 0)} ${f(300 + mr() * 320, 0)}) scale(${f(1 + mr() * .8, 2)})">${petal(['#f0a14a', '#e9806a', '#f7d27a', '#f4e8d0'][i % 4])}</g>`, 18 + mr() * 14)).join('');
-  const butterfly = (x, y, a, d, c1, c2) => {
-    const wings = `<ellipse cx="-8" cy="-5" rx="8" ry="11" fill="${c1}"/><ellipse cx="8" cy="-5" rx="8" ry="11" fill="${c1}"/><ellipse cx="-5" cy="7" rx="5.5" ry="6.5" fill="${c2}"/><ellipse cx="5" cy="7" rx="5.5" ry="6.5" fill="${c2}"/><ellipse cx="-9" cy="-7" rx="3" ry="4.5" fill="#fff8e6" opacity=".55"/><ellipse cx="9" cy="-7" rx="3" ry="4.5" fill="#fff8e6" opacity=".55"/>`;
-    return live('fly', `<g transform="translate(${x} ${y}) rotate(${a})">${live('flap', wings, .3 + mr() * .1)}<path d="M0 -10V12" stroke="#4a3322" stroke-width="2" stroke-linecap="round" opacity=".8"/></g>`, d);
-  };
-  const flies = butterfly(420, 600, -12, 22, '#f2b553', '#e98a52') + butterfly(1180, 560, 14, 27, '#f7efe0', '#e8c9a8')
-    + butterfly(1950, 610, -8, 25, '#f7d27a', '#f0a14a') + butterfly(-430, 580, 10, 24, '#f4e8d0', '#e9806a');
-  o += `<g class="day">${round('sky', rays + birds)}${round('far', motes + petals + flies)}</g>`;
+    const r = 1.5 + mr() * 3.5, x = Math.round(ax(30)), y = Math.round(300 + mr() * 560), d = 7 + mr() * 9;
+    return { x, y, r: r * 2.4, d, ph: ph(d) };
+  });
+  const petals = Array.from({ length: 7 }, (_, i) => {
+    const x = Math.round(ax(880)), y = Math.round(300 + mr() * 320), s = 1 + mr() * .8, d = 18 + mr() * 14;
+    return { x, y, s, c: i % 4, d, ph: ph(d) };
+  });
+  const fly = (x, y, a, d, c) => { const flap = .3 + mr() * .1; return { x, y, a: a * DEG, c, flap, fph: ph(flap), d, ph: ph(d) }; };
+  const flies = [fly(420, 600, -12, 22, 0), fly(1180, 560, 14, 27, 1), fly(1950, 610, -8, 25, 2), fly(-430, 580, 10, 24, 3)];
   // by night: twinkling stars and now and then a shooting star overhead, fireflies over the garden
   const twinkles = Array.from({ length: n(30, 16) }, () => {
-    const x = f(ax(), 0), y = f(SKY_TOP + 30 + mr() * (410 - SKY_TOP - 30), 0), s = 4 + mr() * 6, c = mr() < .4 ? '#ffc6dc' : '#fff4d6';
-    return live('twinkle', `<path d="M${x} ${f(y - s)}L${f(+x + s * .18)} ${f(y - s * .18)}L${f(+x + s)} ${y}L${f(+x + s * .18)} ${f(+y + s * .18)}L${x} ${f(+y + s)}L${f(x - s * .18)} ${f(+y + s * .18)}L${f(x - s)} ${y}L${f(x - s * .18)} ${f(y - s * .18)}Z" fill="${c}"/>`, 2.5 + mr() * 3);
-  }).join('');
-  const shoots = [[1180, 90, 13], [560, 60, 19], [2100, -120, 16], [-250, -260, 22], [300, -330, 25]].map(([x, y, d]) =>
-    live('shoot', `<path d="M${x} ${y}l-150 52" stroke="#fff4d6" stroke-width="2.5" stroke-linecap="round" opacity=".8"/><circle cx="${x}" cy="${y}" r="3" fill="#fff8e6"/>`, d)).join('');
+    const x = Math.round(ax()), y = Math.round(SKY_TOP + 30 + mr() * (410 - SKY_TOP - 30)), s = 4 + mr() * 6, pink = mr() < .4, d = 2.5 + mr() * 3;
+    return { x, y, s, pink: +pink, d, ph: ph(d) };
+  });
+  const shoots = [[1180, 90, 13], [560, 60, 19], [2100, -120, 16], [-250, -260, 22], [300, -330, 25]].map(([x, y, d]) => ({ x, y, d, ph: ph(d) }));
   const fireflies = Array.from({ length: n(36, 16) }, () => {
-    const x = f(ax(40), 0), y = f(580 + mr() * 300, 0);
-    return live('firefly', `<circle cx="${x}" cy="${y}" r="16" fill="url(#bgFly)" opacity=".7"/><circle cx="${x}" cy="${y}" r="2.4" fill="#fff8d0"/>`, 6 + mr() * 6);
-  }).join('');
-  o += `<g class="night">${round('sky', twinkles + shoots)}${round('far', fireflies)}</g>`;
-  // (the camera sets the viewBox to whatever it is looking at)
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${o}</svg>`;
+    const x = Math.round(ax(40)), y = Math.round(580 + mr() * 300), d = 6 + mr() * 6;
+    return { x, y, d, ph: ph(d) };
+  });
+  return { lite, rays, birds, motes, petals, flies, twinkles, shoots, fireflies };
 }
-const motions = {};
-/** The moving light, as SVG markup: `lite` for smooth mode. */
-export const motionSVG = (lite = false) => (motions[+!!lite] ??= motion(lite));
+const lights = {};
+/** The moving light's pieces: `lite` for smooth mode. */
+export const lightLayer = (lite = false) => (lights[+!!lite] ??= buildLight(lite));
 
-/** What moves in the sky during a garden event, as SVG markup over the painting (or '' for none), all the way round
-    the sky. Most of it is laid out in the strip from y 150 down to the trees, which eventBand fits into whatever part
-    of the sky the front view shows; Starfall sends a few meteors high overhead too, for anyone looking up. */
-function eventMotion(type, lite) {
-  const svg = (defs, o) => `<svg class="ev-sky" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${defs}<g data-layer="sky"><g class="ev-band"><g>${o}</g><g transform="translate(${PW} 0)">${o}</g></g></g></svg>`;
+/** What moves in the sky during a garden event (or null for none), all the way round the sky. Most of it is laid out
+    in the strip from y 150 down to the trees, which eventBand fits into whatever part of the sky the front view shows;
+    Starfall sends a few meteors higher up too, for a tall view that shows more sky. */
+function buildEvent(type, lite) {
   if (type === 'aurora') {
     // soft glows that slowly brighten and fade over the painted curtains, so the lights seem to move
     ms = 13;
-    const glow = (id, c) => `<radialGradient id="${id}"><stop offset="0" stop-color="${c}" stop-opacity=".5"/><stop offset=".6" stop-color="${c}" stop-opacity=".18"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`;
     const count = lite ? 7 : 14;
-    const o = Array.from({ length: count }, (_, i) => {
-      const x = X0 + (i + mr() * .5) * PW / count, y = 330 + mr() * 120;
-      return live('aur', `<ellipse cx="${f(x, 0)}" cy="${f(y, 0)}" rx="${f(220 + mr() * 160, 0)}" ry="${f(70 + mr() * 40, 0)}" fill="url(#${i % 2 ? 'bgAurV' : 'bgAurG'})"/>`, 7 + mr() * 6);
-    }).join('');
-    return svg('<defs>' + glow('bgAurG', '#5dffb0') + glow('bgAurV', '#b98cff') + '</defs>', o);
+    return { type, items: Array.from({ length: count }, (_, i) => {
+      const x = Math.round(X0 + (i + mr() * .5) * PW / count), y = Math.round(330 + mr() * 120);
+      const rx = Math.round(220 + mr() * 160), ry = Math.round(70 + mr() * 40), d = 7 + mr() * 6;
+      return { x, y, rx, ry, violet: i % 2, d, ph: ph(d) };
+    }) };
   }
-  if (type !== 'stars') return '';
+  if (type !== 'stars') return null;
   ms = 11;
-  const defs = '<defs><linearGradient id="bgMeteor"><stop offset="0" stop-color="#fffaf0"/><stop offset=".15" stop-color="#ffe6b0" stop-opacity=".85"/><stop offset="1" stop-color="#ffd0e4" stop-opacity="0"/></linearGradient>'
-    + '<radialGradient id="bgMeteorHead"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#fff4d0" stop-opacity=".8"/><stop offset="1" stop-color="#ffe0a0" stop-opacity="0"/></radialGradient></defs>';
   // meteors fall down and to the left (380 px): they start that far clear of the seam
   const low = lite ? 10 : 18, all = low + (lite ? 4 : 8);
-  const o = Array.from({ length: all }, (_, i) => {
-    const x = X0 + 380 + mr() * (PW - 380), y = i < low ? 170 + mr() * 300 : SKY_TOP + 250 + mr() * (170 - SKY_TOP - 250), L = 140 + mr() * 160, s = .7 + mr() * .6;
-    return live('meteor', `<g transform="translate(${f(x, 0)} ${f(y, 0)}) rotate(-24) scale(${f(s, 2)})"><path d="M0 -2.2L${f(L, 0)} -.4L${f(L, 0)} .4L0 2.2Z" fill="url(#bgMeteor)"/><circle r="9" fill="url(#bgMeteorHead)"/></g>`, 2.6 + mr() * 3.4);
-  }).join('');
-  return svg(defs, o);
+  return { type, items: Array.from({ length: all }, (_, i) => {
+    const x = Math.round(X0 + 380 + mr() * (PW - 380)), y = Math.round(i < low ? 170 + mr() * 300 : SKY_TOP + 250 + mr() * (170 - SKY_TOP - 250));
+    const L = Math.round(140 + mr() * 160), s = .7 + mr() * .6, d = 2.6 + mr() * 3.4;
+    return { x, y, L, s, d, ph: ph(d) };
+  }) };
 }
-/** The transform that fits eventSVG's sky (laid out for a sky showing from y 150 down) into the strip of sky the front
-    view shows from `top`: moved down and pressed flatter, never stretched. Only up and down, so it still joins up all
+const events = {};
+export const eventLayer = (type, lite = false) => type ? (events[`${type}:${+!!lite}`] ??= buildEvent(type, lite)) : null;
+
+/** How eventLayer's sky (laid out for a sky showing from y 150 down) fits into the strip of sky the front view shows
+    from `top`: moved down by t and pressed flatter by s, never stretched. Only up and down, so it still joins up all
     the way round. */
 export function eventBand(top = 0) {
   const t = clamp(top, 0, HZ - 200), s = clamp((HZ - t) / (HZ - 150), .45, 1);
-  return `translate(0 ${f(t, 0)}) scale(1 ${f(s, 3)}) translate(0 -150)`;
+  return { t, s };
 }
-const eventMotions = {};
-export const eventSVG = (type, lite = false) => (eventMotions[`${type}:${+!!lite}`] ??= eventMotion(type, lite));
+
+// ---- painting a frame ----
+// `v` is the part of the painting the page shows: { left, top, vw, vh } in logical px, and k canvas px per logical
+// px. `t` is the time in seconds, or null to hold every piece still where it rests (for visitors who prefer less
+// motion).
+
+/** The light over the painting, into a cleared canvas. o: { t, night, overcast, rays: { x, y, flip, a } } (the sun's
+    place, which way its beams lean, and how strong they are). */
+export function paintLight(ctx, L, v, o) {
+  const P = sprites(), t = o.t, still = t == null, k = v.k, right = v.left + v.vw;
+  /** the origin at logical (x, y) */
+  const place = (x, y) => ctx.setTransform(k, 0, 0, k, (x - v.left) * k, (y - v.top) * k);
+  /** a centred sprite, `s` times its size, with no turn: straight onto the canvas */
+  const dot = (sp, x, y, s) => ctx.drawImage(sp.c, (x - v.left + sp.x * s) * k, (y - v.top + sp.y * s) * k, sp.w * s * k, sp.h * s * k);
+  /** every piece goes all the way round: draw it where it is, and a turn over, wherever that's in view */
+  const each = (x, reach, fn) => {
+    if (x + reach > v.left && x - reach < right) fn(x);
+    if (x + PW + reach > v.left && x + PW - reach < right) fn(x + PW);
+  };
+  if (!o.night) {
+    // sunbeams, from wherever the sun is (mirrored when it's in the east)
+    const R = o.rays;
+    if (R.a > .005) {
+      for (const dx of [0, PW]) {
+        // (the beams reach about 1150 px from the sun, to one side)
+        if (R.x + dx + 1200 < v.left || R.x + dx - 1200 > right) continue;
+        place(R.x + dx, R.y); ctx.scale(R.flip, 1); ctx.translate(-1180, -250);
+        const g = ctx.createLinearGradient(1200, 150, 700, 850);
+        g.addColorStop(0, 'rgba(255,246,216,.5)'); g.addColorStop(1, 'rgba(255,246,216,0)');
+        ctx.fillStyle = g;
+        for (const r of L.rays) {
+          ctx.globalAlpha = R.a * .5 * (L.lite ? .8 : still ? 1 : at(MOVES.ray, cycle(t, r.d, r.ph), IO));
+          ctx.fill(r.path);
+        }
+      }
+    }
+    ctx.strokeStyle = '#4d5a52'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+    for (const b of L.birds) {
+      const x = b.x + (still ? 0 : at(MOVES.bird, cycle(t, b.d, b.ph), LIN)), beat = still ? 1 : at(MOVES.beat, cycle(t, b.beat, 0, true), IO);
+      each(x, 20, X => { place(X, b.y); ctx.scale(b.s, b.s * beat); ctx.globalAlpha = .7; ctx.stroke(P.bird); });
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // under rain or snow the sunlit dust, petals and butterflies stay away
+    if (!o.overcast) {
+      for (const m of L.motes) {
+        let x = m.x, y = m.y, a = 1;
+        if (!still) { const p = cycle(t, m.d, m.ph); x += at(MOVES.mote.x, p, IO); y += at(MOVES.mote.y, p, IO); a = at(MOVES.mote.a, p, IO); }
+        ctx.globalAlpha = a;
+        each(x, m.r, X => dot(P.mote, X, y, m.r / 16));
+      }
+      for (const q of L.petals) {
+        let x = q.x, y = q.y, r = 0, a = 1;
+        if (!still) { const p = cycle(t, q.d, q.ph); x += at(MOVES.petal.x, p, LIN); y += at(MOVES.petal.y, p, LIN); r = at(MOVES.petal.r, p, LIN) * DEG; a = at(MOVES.petal.a, p, LIN); }
+        if (a < .01) continue;
+        ctx.globalAlpha = a;
+        each(x, 12, X => { place(X, y); ctx.rotate(r); ctx.scale(q.s, q.s); blit(ctx, P.petal[q.c]); });
+      }
+      ctx.strokeStyle = '#4a3322'; ctx.lineWidth = 2;
+      for (const b of L.flies) {
+        let x = b.x, y = b.y, flap = 1;
+        if (!still) { const p = cycle(t, b.d, b.ph); x += at(MOVES.fly.x, p, IO); y += at(MOVES.fly.y, p, IO); flap = at(MOVES.flap, cycle(t, b.flap, b.fph, true), IO); }
+        each(x, 30, X => {
+          place(X, y); ctx.rotate(b.a);
+          ctx.globalAlpha = 1; ctx.scale(flap, 1); blit(ctx, P.wings[b.c]); ctx.scale(1 / flap, 1);
+          ctx.globalAlpha = .8; ctx.stroke(P.body);
+        });
+      }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+  } else {
+    for (const s of L.twinkles) {
+      let a = 1, sc = 1;
+      if (!still) { const p = cycle(t, s.d, s.ph); a = at(MOVES.twinkle.a, p, IO); sc = at(MOVES.twinkle.s, p, IO); }
+      ctx.globalAlpha = a;
+      each(s.x, s.s, X => dot(P.star[s.pink], X, s.y, s.s * sc / 10));
+    }
+    for (const f of L.fireflies) {
+      let x = f.x, y = f.y, a = 1;
+      if (!still) { const p = cycle(t, f.d, f.ph); x += at(MOVES.firefly.x, p, IO); y += at(MOVES.firefly.y, p, IO); a = at(MOVES.firefly.a, p, IO); }
+      ctx.globalAlpha = a;
+      each(x, 16, X => dot(P.firefly, X, y, 1));
+    }
+    // a shooting star now and then (none at all when holding still: they rest unseen)
+    if (!still) {
+      ctx.strokeStyle = '#fff4d6'; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.fillStyle = '#fff8e6';
+      for (const s of L.shoots) {
+        const p = cycle(t, s.d, s.ph), a = at(MOVES.shoot.a, p, LIN);
+        if (a < .01) continue;
+        const x = s.x + at(MOVES.shoot.x, p, LIN), y = s.y + at(MOVES.shoot.y, p, LIN);
+        each(x, 160, X => {
+          place(X, y);
+          ctx.globalAlpha = a * .8; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-150, 52); ctx.stroke();
+          ctx.globalAlpha = a; ctx.beginPath(); ctx.arc(0, 0, 3, 0, TAU); ctx.fill();
+        });
+      }
+    }
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+}
+
+/** A garden event's own sky (eventLayer), into a cleared canvas behind the trees. o: { t, band } (from eventBand). */
+export function paintEvent(ctx, E, v, o) {
+  const P = sprites(), t = o.t, still = t == null, k = v.k, b = o.band, right = v.left + v.vw;
+  // the event's sky, fitted into the strip of sky that shows
+  const base = dx => ctx.setTransform(k, 0, 0, k * b.s, (dx - v.left) * k, (b.t - 150 * b.s - v.top) * k);
+  const each = (x, reach, fn) => { for (const dx of [0, PW]) if (x + dx + reach > v.left && x + dx - reach < right) fn(dx); };
+  if (E.type === 'aurora') {
+    for (const g of E.items) {
+      let x = g.x, a = 1;
+      if (!still) { const p = cycle(t, g.d, g.ph, true); x += at(MOVES.aur.x, p, IO); a = at(MOVES.aur.a, p, IO); }
+      ctx.globalAlpha = a;
+      each(x, g.rx, dx => { base(dx); ctx.translate(x, g.y); ctx.scale(g.rx / 128, g.ry / 128); blit(ctx, P.aur[g.violet]); });
+    }
+  } else if (!still) {
+    // Starfall's meteors (left out for visitors who prefer less motion, as before)
+    for (const m of E.items) {
+      const p = cycle(t, m.d, m.ph), a = at(MOVES.meteor.a, p, IN);
+      if (a < .01) continue;
+      const x = m.x + at(MOVES.meteor.x, p, IN), y = m.y + at(MOVES.meteor.y, p, IN);
+      ctx.globalAlpha = a;
+      each(x, m.L * m.s + 20, dx => {
+        base(dx); ctx.translate(x, y); ctx.rotate(-24 * DEG); ctx.scale(m.s, m.s);
+        ctx.scale(m.L / 300, 1); blit(ctx, P.meteorTail); ctx.scale(300 / m.L, 1);
+        blit(ctx, P.meteorHead);
+      });
+    }
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+}

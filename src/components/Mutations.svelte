@@ -33,6 +33,11 @@
     return out.join(' · ');
   });
 
+  const TRAIT = 'svg-fill relative grid size-[34px] place-items-center rounded-full border-[1.5px] p-1 font-hand text-[18px] font-bold transition-transform duration-150 max-md:size-7 max-md:p-[3px]';
+  const traitCls = (got, live) => [TRAIT, got ? 'animate-trait-in border-line2 bg-paper-solid bg-sheen text-ink shadow-lift-s hover:-translate-y-[3px] hover:-rotate-[8deg]'
+    : live ? 'animate-trait-wait border-[rgba(150,100,20,.45)] bg-[color-mix(in_srgb,var(--color-sun)_45%,var(--color-paper-solid))] text-ink shadow-[0_0_12px_color-mix(in_srgb,var(--color-sun)_60%,transparent)]'
+    : 'border-dashed border-line2 text-soft'];
+
   function about(id) {
     const t = TRAITS[id];
     if (own.has(id)) return `${t.name}: ${t.looks}. ${traitWhat(id)}.`;
@@ -45,29 +50,29 @@
     : pick ? about(pick) : '');
 </script>
 
-<section class="muts" aria-label="Mutations: {own.size} of {TRAIT_IDS.length}{prism ? ', Prismatic' : ''}">
-  <h2 class="h3 muts-head">Mutations <small>{own.size} of {TRAIT_IDS.length}</small></h2>
+<section aria-label="Mutations: {own.size} of {TRAIT_IDS.length}{prism ? ', Prismatic' : ''}">
+  <h2 class="mt-[22px] mb-2 text-[26px]">Mutations <small class="font-body text-[15px] font-normal text-soft">{own.size} of {TRAIT_IDS.length}</small></h2>
   {#each GROUPS as grp (grp.label)}
-    <div class="mut-row">
-      <span class="mut-label" title={grp.hint}>{grp.label}</span>
-      <ul class="traits">
+    <div class="mb-1.5 flex items-center gap-2">
+      <span class="w-[5.5em] text-[15px] text-soft" title={grp.hint}>{grp.label}</span>
+      <ul class="flex gap-1.5 max-md:gap-1">
         {#each grp.ids as id (id)}
           {@const got = own.has(id)}
           <li>
-            <button class="trait {TRAITS[id].kind}" class:got class:live={!got && live.has(id)} class:on={pick === id} type="button"
+            <button class={traitCls(got, !got && live.has(id))} type="button"
               title={about(id)} aria-label={about(id)} onclick={() => { pick = pick === id ? '' : id; }}>
               {#if got}{@html ICON[id]}{:else}<span aria-hidden="true">?</span>{/if}
             </button>
           </li>
         {/each}
         {#if grp.label === 'Weather' && prism}
-          <li><button class="trait got prism" class:on={pick === 'prismatic'} type="button" title="Prismatic: all {PRISM_IDS.length} garden weather traits. ×{PRISM_MULT} petals for every tap."
+          <li><button class="{TRAIT} border-line2 bg-[conic-gradient(from_0deg,#efb0a8,#f2d07a,#b8d6a2,#a9cfdc,#c3b2e0,#efb0a8)] text-on shadow-lift-s" type="button" title="Prismatic: all {PRISM_IDS.length} garden weather traits. ×{PRISM_MULT} petals for every tap."
             aria-label="Prismatic: all {PRISM_IDS.length} garden weather traits. ×{PRISM_MULT} petals for every tap." onclick={() => { pick = pick === 'prismatic' ? '' : 'prismatic'; }}>{@html ICON.prismatic}</button></li>
         {/if}
       </ul>
     </div>
   {/each}
-  <p class="sub mut-note" aria-live="polite">
+  <p class="mt-1 text-base text-soft" aria-live="polite">
     {#if detail}{detail}
     {:else if total}All together: {total}{prism ? ` (Prismatic ×${PRISM_MULT} included)` : ''}.
     {:else}No mutations yet. Be here during garden events, and tap a ? to see how to get each one.{/if}

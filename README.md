@@ -2,7 +2,7 @@
 
 A little shared flower garden for you and your friends. Each person logs in with a username, plants one flower, waters it once a day and taps it to tend it. Every flower grows in real time, and the garden shows everyone's flowers together in one bed. One keeper (admin) account looks after everyone else.
 
-Built with Svelte 5, Vite and Firebase (Authentication and Cloud Firestore).
+Built with Svelte 5, Vite, Tailwind CSS 4 and Firebase (Authentication and Cloud Firestore).
 
 ## How it plays
 
@@ -139,7 +139,9 @@ src/lib/art.js             painted flower drawings (SVG)
 src/lib/scene.js           the backdrop, painted with brushstrokes on canvas: the sky through the day, the garden, the lawn tile
 src/lib/username.js        username rules and the hidden-address mapping
 src/lib/backend/           firebase.js (real) and demo.js (local demo)
-src/app.css                all styles
+src/app.css                Tailwind setup: theme tokens (colours, fonts, shadows, animations), base styles and a few shared classes (.card-paper, .btn, .tool, .pop)
+src/lib/ui.js              Tailwind class lists shared by the flower screens
+(styling)                  utility classes in each component's markup
 scripts/admin.mjs          seeding and account jobs (firebase-admin)
 firestore.rules            database security rules
 firebase.json              Firebase Hosting and rules config

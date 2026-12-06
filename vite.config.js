@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import tailwindcss from '@tailwindcss/vite';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
@@ -26,7 +27,7 @@ function serviceWorker() {
 }
 
 export default defineConfig({
-  plugins: [svelte(), serviceWorker()],
+  plugins: [tailwindcss(), svelte(), serviceWorker()],
   base: './',
   // Firebase is one big chunk, and it only loads when Firebase keys are set.
   build: { chunkSizeWarningLimit: 700 }

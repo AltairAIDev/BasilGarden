@@ -1,6 +1,6 @@
-<article class="credits card-paper">
+<article class="card-paper mx-auto mt-[clamp(30px,8vw,120px)] max-w-[820px] [&_a]:underline [&_h2]:mt-7 [&_h2]:mb-2 [&_h2]:text-[28px] [&_li]:my-1.5 [&_li_span]:text-soft [&_ul]:list-disc [&_ul]:pl-[1.2em]">
   <h1>Credits</h1>
-  <p class="lead">Basil Garden is a small fan project, made for friends to grow flowers together.</p>
+  <p class="mt-2.5 max-w-[60ch] text-soft">Basil Garden is a small fan project, made for friends to grow flowers together.</p>
 
   <h2>Artwork</h2>
   <ul>
@@ -25,7 +25,7 @@
 
   <h2>Built with</h2>
   <ul>
-    <li><a href="https://svelte.dev">Svelte</a> and <a href="https://vite.dev">Vite</a>. <span>MIT License.</span></li>
+    <li><a href="https://svelte.dev">Svelte</a>, <a href="https://vite.dev">Vite</a> and <a href="https://tailwindcss.com">Tailwind CSS</a>. <span>MIT License.</span></li>
     <li><a href="https://firebase.google.com">Firebase</a> by Google keeps the garden and its accounts in sync. <span>Authentication and Cloud Firestore.</span></li>
   </ul>
 
@@ -35,5 +35,5 @@
     <li>Flower meanings come from traditional Victorian flower language (floriography).</li>
   </ul>
 
-  <p class="back"><a class="btn" href="#/">Back to the garden</a></p>
+  <p class="mt-7"><a class="btn no-underline!" href="#/">Back to the garden</a></p>
 </article>
