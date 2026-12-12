@@ -1,0 +1,13 @@
+{
+  "folders": [
+	{
+		"path": "."
+	},
+	{
+		"path": "G:/Godot/Projects/BasilGarden"
+	}
+],
+  "settings": {
+    "godotTools.editorPath.godot4": "g:\\Godot\\Editors\\4.8-rc2\\Godot_v4.8-rc2_win64.exe"
+  }
+}

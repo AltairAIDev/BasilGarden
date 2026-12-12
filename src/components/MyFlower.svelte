@@ -13,6 +13,7 @@
   import FlowerFx from './FlowerFx.svelte';
   import FriendFlower from './FriendFlower.svelte';
   import PlotNav from './PlotNav.svelte';
+  import ShareCard from './ShareCard.svelte';
   import { EVENTS, RAIN_BOOST } from '../lib/events.js';
   import { GROW, STAGE as STAGE_BOX, POT, POT_ART, FLOAT, BIT, SUB, BTN_ICO } from '../lib/ui.js';
 
@@ -25,6 +26,7 @@
   let bought = $state('');
   let editing = $state(false);
   let newName = $state('');
+  let sharing = $state(false);
   let fid = 0, comboTimer = 0;
 
   // Arrows step through everyone's flowers, in the same order as the garden field (oldest first).
@@ -238,6 +240,8 @@
           <h1 class="text-[clamp(36px,3.4vw,46px)] leading-[1.05] tracking-[.5px]">{S.me.name}</h1>
           <button class="svg-fill size-8 flex-none rounded-full p-1.5 text-soft opacity-45 transition-[opacity,background-color] duration-300 group-hover/title:opacity-100 hover:bg-quiet focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink focus-visible:outline-dashed"
             type="button" title="Rename {S.me.name}" aria-label="Rename {S.me.name}" onclick={() => { newName = S.me.name; editing = true; }}>{@html ICON.pencil}</button>
+          <button class="svg-fill size-9 flex-none rounded-full p-1.5 text-soft transition-[background-color,translate] duration-300 hover:-translate-y-0.5 hover:bg-quiet focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink focus-visible:outline-dashed"
+            type="button" title="Share {S.me.name}" aria-label="Share a card of {S.me.name}" onclick={() => { sharing = true; sfx.click(); }}>{@html ICON.share}</button>
         {/if}
         <button class={['ml-auto inline-flex h-[34px] flex-none items-center gap-0.5 rounded-full pr-3 pl-2 text-[15px] transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink focus-visible:outline-dashed [&_i]:block [&_i]:size-[22px] [&_svg]:block [&_svg]:size-[22px]',
           prism ? 'bg-[conic-gradient(from_0deg,#efb0a8,#f2d07a,#b8d6a2,#a9cfdc,#c3b2e0,#efb0a8)] text-on' : traitLive ? 'bg-sun/60 text-on' : 'bg-quiet text-soft hover:bg-ink/9 hover:text-ink',
@@ -375,4 +379,5 @@
     </div>
   </div>
 </div>
+{#if sharing}<ShareCard p={S.me} onclose={() => { sharing = false; }} />{/if}
 {/if}

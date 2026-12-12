@@ -8,6 +8,7 @@
   import Dialog from './Dialog.svelte';
   import FlowerFx from './FlowerFx.svelte';
   import PlotNav from './PlotNav.svelte';
+  import ShareCard from './ShareCard.svelte';
   import { GROW, STAGE as STAGE_BOX, POT, POT_ART, HEART, SUB } from '../lib/ui.js';
 
   // the growth path: six stages on a vine, the one it's on ringed by its progress (--p)
@@ -25,6 +26,7 @@
   let wobble = $state(false);
   let hearts = $state([]);
   let hid = 0;
+  let sharing = $state(false);
 
   const L = $derived(lovesFor(p.id));
   const g = $derived(growthAt(p, S.now, L));
@@ -154,9 +156,11 @@
         type="button" disabled={sent} onclick={love} aria-label={sent ? `Love sent to ${p.name} today` : `Send love to ${p.name}`}>
         <span class={['svg-fill inline-block size-7 flex-none', !sent && 'group-hover:animate-beat']}>{@html sent ? ICON.heartFull : ICON.heart}</span>{sent ? 'Love sent today' : `Send love to ${p.name}`}
       </button>
+      <button class="btn btn-quiet" type="button" onclick={() => { sharing = true; sfx.click(); }} aria-label="Share a card of {p.name}"><span class="svg-fill mr-1 inline-block size-[26px] align-[-6px]">{@html ICON.share}</span>Share</button>
       {#if S.me}<button class="btn btn-quiet" type="button" onclick={home}>Back to {S.me.name}</button>{/if}
       <a class="btn btn-quiet" href="#/garden">Back to the garden</a>
     </div>
     <p class="mt-2 text-sm text-soft">Love once a day helps a flower grow 10% faster that day.</p>
   </div>
 </div>
+{#if sharing}<ShareCard {p} onclose={() => { sharing = false; }} />{/if}

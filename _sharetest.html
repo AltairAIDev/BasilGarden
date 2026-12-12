@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#333;display:flex;gap:20px;align-items:flex-start;padding:20px}img{width:540px}</style></head><body>
+<script type="module">
+import { drawCard } from '/src/lib/sharecard.js';
+import { cleanPlot, today } from '/src/lib/game.js';
+const now = Date.now();
+const a = cleanPlot('u1', { kind: 'sunflower', name: 'Sunny Boi', keeper: 'altair', g: 250, t: now, w: now, day: today(), streak: 7, petals: 1234, born: now - 12*864e5, up: { mut: ['dewy','breezy','starlit','pollinated','moonlit','honeyed','celestial'] } });
+const b = cleanPlot('u2', { kind: 'tulip', name: 'Rosie', keeper: 'mira', g: 100, t: now - 40*36e5, w: now - 40*36e5, day: '', streak: 0, petals: 87, born: now - 5*864e5, up: { mut: [] } });
+for (const [p, size] of [[a,'post'],[b,'story']]) {
+  const cv = await drawCard(p, { now, size });
+  const img = new Image(); img.src = cv.toDataURL(); document.body.append(img);
+}
+document.title = 'done';
+</script></body></html>

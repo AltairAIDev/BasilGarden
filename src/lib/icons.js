@@ -41,6 +41,10 @@ export const ICON = {
   heart: svg('<path d="M16 27C6 20 3 14 5 9.5C7 5 13 5 16 10C19 5 25 5 27 9.5C29 14 26 20 16 27Z" fill="#ffc2dc"/>'),
   heartFull: svg('<path d="M16 27C6 20 3 14 5 9.5C7 5 13 5 16 10C19 5 25 5 27 9.5C29 14 26 20 16 27Z" fill="#ff7fb0"/><path d="M9 11q1 -3 4 -3" stroke="#fff" stroke-width="2"/>'),
   pencil: svg('<path d="M6 26l1.5 -6L21 6.5l4.5 4.5L12 24.5Z" fill="#ffe27a"/><path d="M18.5 9l4.5 4.5M7.5 20l4.5 4.5"/>'),
+  // a postcard with a little flower on it, and an arrow sending it off
+  share: svg('<rect x="3" y="9" width="20" height="17" rx="3" fill="#fbf4e3"/><path d="M8 22v-5"/><circle cx="8" cy="15" r="2.6" fill="#ffc2dc" stroke-width="1.6"/><path d="M13 16h6M13 20h5" stroke-width="1.6"/><path d="M20 10C21 6 24 4.5 28 4.5" stroke-width="2"/><path d="M25 2l3.2 2.5L25 7.5" stroke-width="2"/>'),
+  download: svg('<path d="M16 4v15"/><path d="M10 13.5l6 6 6-6"/><path d="M5 22v3.5a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V22" fill="#aed0d8"/>'),
+  copy: svg('<rect x="10" y="10" width="16" height="17" rx="3" fill="#fbf4e3"/><path d="M6 21V7a2 2 0 0 1 2-2h12"/>'),
   can: svg('<path d="M10 5h12l-1 4H11Z" fill="#bdf2dc"/><path d="M6 10h20l-3 17H9Z" fill="#e8c38c"/><path d="M7 15.5h18M8 21h16" stroke-width="1.6"/><path d="M11 10c0 -6 10 -6 10 0" stroke-width="1.8"/>'),
   window: svg('<rect x="5" y="5" width="22" height="20" rx="2" fill="#c4e4ff"/><circle cx="21" cy="11" r="3.4" fill="#ffe27a"/><path d="M16 5v20M5 15h22"/><path d="M3 25h26v3H3Z" fill="#c98f55"/>'),
   song: svg('<path d="M12 23V7l13 -3v15"/><ellipse cx="9" cy="23.5" rx="4" ry="3.2" fill="#cdb8ff"/><ellipse cx="22" cy="19.5" rx="4" ry="3.2" fill="#cdb8ff"/><path d="M12 11l13 -3" stroke-width="3"/>'),
